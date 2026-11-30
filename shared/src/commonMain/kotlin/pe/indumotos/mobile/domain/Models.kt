@@ -64,6 +64,13 @@ interface LogisticsRepository {
     suspend fun submit(path: String, body: JsonObject, method: String = "POST"): JsonObject?
     suspend fun logout()
     fun clearSession()
+
+    /** True si la cuenta ingresó con una contraseña temporal de Administración y debe reemplazarla. */
+    fun passwordChangePending(): Boolean = false
+
+    /** Reemplaza la contraseña de la cuenta conectada. Al terminar, el servidor cierra esta sesión. */
+    suspend fun changePassword(current: String, new: String): Unit =
+        error("Cambio de contraseña no disponible")
 }
 
 object Rules {
