@@ -96,7 +96,16 @@ class VehicleViewModel(private val repo: VehicleRepository) : ViewModel() {
     }
 
     fun save(specs: VehicleSpecs) = work {
-        val saved = repo.save(id, specs);
+        val saved = try {
+            repo.save(id, specs)
+        } catch (e: AppException) {
+            // Otra persona guardó antes: se traen sus datos (y su versión) antes de mostrar el aviso.
+            if (e.error is AppError.Conflict) {
+                val current = repo.card(id);
+                mutable.update { it.copy(card = current) }
+            }
+            throw e
+        };
         mutable.update {
             it.copy(
                 card = saved,

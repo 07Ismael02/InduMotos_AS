@@ -134,6 +134,12 @@ internal fun VehicleExtras(
                 DetailValue(
                     "Descripción",
                     d.descripcion?.takeIf { it.isNotBlank() })
+                s.card?.actualizadoPor?.let { who ->
+                    Text(
+                        "Actualizado por $who" + (s.card?.actualizadoEn?.let { " · " + limaTimestamp(it) } ?: ""),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 if (!offline && can("FICHAS_EDITAR")) OutlinedButton(
                     onClick = { edit = true },
                     enabled = !s.busy

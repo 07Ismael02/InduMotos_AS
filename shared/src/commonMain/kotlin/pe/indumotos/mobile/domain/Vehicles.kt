@@ -18,7 +18,10 @@ data class VehiclePhoto(val id: Long, val mime: String, val fecha: String)
 @Serializable
 data class VehicleCard(
     val datos: VehicleSpecs = VehicleSpecs(),
-    val fotos: List<VehiclePhoto> = emptyList()
+    val fotos: List<VehiclePhoto> = emptyList(),
+    /** Quién guardó las características por última vez (null si aún no se registran). */
+    val actualizadoPor: String? = null,
+    val actualizadoEn: String? = null
 )
 
 @Serializable
