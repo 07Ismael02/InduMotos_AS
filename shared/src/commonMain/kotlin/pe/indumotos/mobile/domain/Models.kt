@@ -51,7 +51,8 @@ enum class Module(val title: String, val permission: String, val description: St
     ),
     INVENTORY("Inventario", "INVENTARIO_CONSULTAR", "Buscar una motocicleta por chasis"),
     TRANSFERS("Traslados", READ_LOCATIONS, "Consultar recorrido y trasladar motocicletas"),
-    REQUESTS("Solicitudes de ensamblaje", READ_REQUESTS, "Crear y atender solicitudes por líneas")
+    REQUESTS("Solicitudes de ensamblaje", READ_REQUESTS, "Crear y atender solicitudes por líneas"),
+    ASSEMBLY("Pedidos de ensamblaje", PREPARE_UNITS, "Ver tus motos por armar y guardar su avance")
 }
 
 interface LogisticsRepository {

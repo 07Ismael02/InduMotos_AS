@@ -61,6 +61,8 @@ val appModule = module {
     single<CatalogRepository> { pe.indumotos.mobile.data.CatalogRemoteRepository(get()) }
     single<OperationsRepository> { pe.indumotos.mobile.data.OperationsRemoteRepository(get()) }
     viewModel { OperationsViewModel(get(), get(), get(), get()) }
+    single<AssemblyRepository> { pe.indumotos.mobile.data.AssemblyRemoteRepository(get()) }
+    viewModel { pe.indumotos.mobile.presentation.assembly.AssemblyViewModel(get()) }
     factory { LogisticsUseCase(get()) }
     viewModel { LogisticsViewModel(get(), get(), get(), get(), get(), get()) }
 }

@@ -293,6 +293,10 @@ private fun Workspace(
                         vm::expireSession
                     );
                     Module.TRANSFERS -> TransfersScreen(account, vm::expireSession)
+                    Module.ASSEMBLY -> pe.indumotos.mobile.presentation.assembly.AssemblyScreen(
+                        account,
+                        vm::expireSession
+                    )
                 }
             }
         }

@@ -1,3 +1,7 @@
+# Pedidos de ensamblaje en la app — 30/11/2026
+
+Rama feature/gutierrez-acceso-movil (Luciana), sin publicar. Nuevo módulo «Pedidos de ensamblaje» para el rol Ensamblaje (PREPARACION_ACTUALIZAR): ver sus pedidos y guardar En espera, Armando o Armada con /api/v1/ensamblaje del backend del equipo, sin cambios de backend. 99 pruebas aprobadas; recorrido completo en el emulador contra b2f0c5f, con el pedido de prueba borrado después. Detalle en ENSAMBLAJE-MOVIL-20261130.md. Pendiente: confirmar con el responsable del backend el permiso y el contrato, y el visto bueno de Ismael.
+
 # Recuperación de acceso — 30/11/2026
 
 Rama feature/gutierrez-acceso-movil (Luciana), sin publicar. «Olvidé mi contraseña» envía usuario y documento con POST /auth/recuperacion/solicitar, sin sesión, y muestra el mensaje del servidor, igual que la web. 89 pruebas aprobadas; probado en el emulador contra b2f0c5f y se borró la solicitud de prueba. En el emulador, la primera respuesta tras un rato sin uso a veces se pierde; hay que comprobarlo en un teléfono real. Detalle en CAMBIO-CLAVE-TEMPORAL-20261130.md. Siguiente: módulos por permisos (pendiente de la decisión sobre Ensamblaje y Facturación).
