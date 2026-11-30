@@ -25,6 +25,9 @@ class VehicleRemoteRepository(private val remote: RemoteRepository) : VehicleRep
         )
     )
 
+    override suspend fun history(id: Long): List<VehicleChange> =
+        json.decodeFromString(remote.send("motocicletas/$id/ficha-ampliada/historial", onlineOnly = true))
+
     override suspend fun photo(id: Long, photo: Long) =
         remote.guideBytes("motocicletas/$id/fotos/$photo")
 

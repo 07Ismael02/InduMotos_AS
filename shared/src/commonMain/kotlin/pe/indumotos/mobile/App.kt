@@ -338,28 +338,28 @@ private fun Workspace(
     if (state.module in listOf(Module.INVENTORY, Module.FICHAS)) state.detail?.let { record ->
         val location by vm.location.collectAsState()
         val id = record.text("id").toLongOrNull()
+        // Un solo ViewModel para las secciones de la unidad (disponibilidad, características, fotos y recorrido).
+        val vehicle = id?.let { rememberVehicle(it, account, vm::expireSession) }
         MotorcycleDetail(
             record,
             state.busy,
             vm::closeDetail,
-            extras = {
-                if (id != null) VehicleExtras(
-                    id,
-                    account,
-                    offlineStatus.offline,
-                    pickGuidePhotos,
-                    vm::expireSession
-                )
-            }) {
-            if (!offlineStatus.offline && vm.allowed("FICHAS_EDITAR")) OutlinedButton(
-                onClick = vm::beginEdit,
-                enabled = !state.busy
-            ) { Text("Editar ficha") }
+            status = { vehicle?.let { VehicleStatusSection(it, account, offlineStatus.offline) } },
+            documentActions = {
+                if (!offlineStatus.offline && vm.allowed("FICHAS_EDITAR")) OutlinedButton(
+                    onClick = vm::beginEdit,
+                    enabled = !state.busy
+                ) { Text("Editar ficha") }
+            },
+            specs = { vehicle?.let { VehicleSpecsSection(it, account, offlineStatus.offline) } },
+            photos = { vehicle?.let { VehiclePhotosSection(it, account, offlineStatus.offline, pickGuidePhotos) } }
+        ) {
             if (id != null && vm.allowed(READ_LOCATIONS)) {
                 LocationSection(
                     location, !offlineStatus.offline && vm.allowed(WRITE_LOCATION), state.busy, state.error, state.message,
                     onLoad = { vm.loadLocation(id) },
-                    onSave = { vm.registerLocation(id, it) }
+                    onSave = { vm.registerLocation(id, it) },
+                    footer = { vehicle?.let { VehicleJourneyButton(it, account) } }
                 )
             }
         }

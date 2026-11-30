@@ -28,7 +28,10 @@ internal fun MotorcycleDetail(
     record: JsonObject,
     busy: Boolean,
     close: () -> Unit,
-    extras: @Composable () -> Unit = {},
+    status: @Composable () -> Unit = {},
+    documentActions: @Composable ColumnScope.() -> Unit = {},
+    specs: @Composable () -> Unit = {},
+    photos: @Composable () -> Unit = {},
     location: @Composable () -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
@@ -104,8 +107,7 @@ internal fun MotorcycleDetail(
                         }
                     }
                 }
-                item { extras() }
-                item { location() }
+                item { status() }
                 item {
                     DetailGroup("Motor y documentación") {
                         DetailValue("Número de motor", record.value("numeroMotor"))
@@ -121,8 +123,12 @@ internal fun MotorcycleDetail(
                                 )
                             }
                         }
+                        documentActions()
                     }
                 }
+                item { specs() }
+                item { photos() }
+                item { location() }
                 item {
                     DetailGroup("Registro de ingreso") {
                         Row(
