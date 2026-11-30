@@ -1,3 +1,7 @@
+# Conexión con el backend del equipo — 30/11/2026
+
+Rama feature/gutierrez-acceso-movil (Luciana), desde feature/ismael-alcance-movil 5f76bff, sin publicar y sin cambios de código. APK 0.5.0-campo compilado con -Pindumotos.backendUrl=http://10.0.2.2:8080 contra el backend del equipo b2f0c5f (V63, datos demo). 71 pruebas aprobadas; install -r en el emulador; recorridos de Almacén, Inventarios y Comercial correctos. Falta en el backend del equipo: ficha ampliada, fotos por moto e If-Match. Detalle en CONEXION-BACKEND-EQUIPO-20261130.md. Siguiente: cambio de contraseña temporal y solicitud de recuperación en la app.
+
 # Offline, estructura y entrega 0.5.0 — 28/11/2026 (noche)
 
 Rama feature/ismael-alcance-movil. Offline con las mismas reglas que online: permiso FICHAS_REGISTRAR y duplicados de chasis/motor contra inventario descargado y otros borradores (0599205), módulos por rol también sin conexión (ba63884), ediciones que requieren servidor ocultas offline (23ca71d). Refactor fe7a56e..3f1696e sin cambios de comportamiento. APK 0.5.0-campo de 3f1696e en entregables/android (build-050.json), instalado con install -r y firma original. 71 pruebas móviles aprobadas. Siguiente: recorrido físico por rol (Inventarios fichas y finalización, Comercial, Ensamblaje, Almacén traslado, Gerente anulación) y prueba offline en Samsung.
