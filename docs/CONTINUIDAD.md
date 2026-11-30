@@ -1,3 +1,7 @@
+# Recuperación de acceso — 30/11/2026
+
+Rama feature/gutierrez-acceso-movil (Luciana), sin publicar. «Olvidé mi contraseña» envía usuario y documento con POST /auth/recuperacion/solicitar, sin sesión, y muestra el mensaje del servidor, igual que la web. 89 pruebas aprobadas; probado en el emulador contra b2f0c5f y se borró la solicitud de prueba. En el emulador, la primera respuesta tras un rato sin uso a veces se pierde; hay que comprobarlo en un teléfono real. Detalle en CAMBIO-CLAVE-TEMPORAL-20261130.md. Siguiente: módulos por permisos (pendiente de la decisión sobre Ensamblaje y Facturación).
+
 # Cambio de contraseña temporal — 30/11/2026
 
 Rama feature/gutierrez-acceso-movil (Luciana), sin publicar. Si GET /auth/perfil indica debeCambiarClave, la app solo muestra «Crea tu contraseña» y envía PUT /auth/perfil/clave {claveActual, claveNueva}. Al aceptarse vuelve al ingreso con aviso, igual que la web. 84 pruebas aprobadas (13 nuevas); recorrido completo en el emulador contra el backend del equipo b2f0c5f, con la cuenta demo restaurada después. Detalle en CAMBIO-CLAVE-TEMPORAL-20261130.md. Siguiente: «Olvidé mi contraseña» con POST /auth/recuperacion/solicitar.

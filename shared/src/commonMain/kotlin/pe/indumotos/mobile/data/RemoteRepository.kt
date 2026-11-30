@@ -380,6 +380,29 @@ class RemoteRepository(
 
     override fun passwordChangePending(): Boolean = pendingPasswordChange
 
+    /** Ruta pública: no lleva token ni cambia la sesión ni el servidor elegido. */
+    override suspend fun requestAccessRecovery(baseUrl: String, user: String, document: String): String {
+        require(Rules.server(baseUrl)) { "Ingresa una dirección HTTP o HTTPS" }
+        val response = try {
+            http.request(baseUrl.trim().trimEnd('/') + "/api/v1/auth/recuperacion/solicitar") {
+                method = HttpMethod.Post
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(AccessRecoveryRequest(user.trim(), document.trim())))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AccessRecoveryRejected("No hay conexión con el servidor. Revisa tu internet o avisa a soporte técnico.")
+        }
+        val body = runCatching { json.parseToJsonElement(response.bodyAsText()).jsonObject }.getOrNull()
+        if (response.status.value in 200..299)
+            return body?.get("mensaje")?.jsonPrimitive?.content
+                ?: "Tu solicitud llegó a Administración. Cuando la aprueben, te entregarán una contraseña temporal en persona."
+        throw AccessRecoveryRejected(
+            body?.get("error")?.jsonPrimitive?.content ?: "No se pudo completar. Inténtalo de nuevo."
+        )
+    }
+
     /**
      * Igual que la web: la cuenta compartida de pantalla (modo PANTALLA) nunca debe cambiarla, y si el perfil
      * no responde no se bloquea el ingreso (el servidor seguirá protegiendo cada operación).

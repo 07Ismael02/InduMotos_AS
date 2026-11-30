@@ -151,11 +151,7 @@ internal fun Login(
             )
         }
     }
-    if (showRecovery) AlertDialog(
-        onDismissRequest = { showRecovery = false },
-        title = { Text("Recuperar acceso") },
-        text = { Text("Comunícate con el administrador de Indumotos e indica tu usuario. Después de verificar tu identidad, podrá restablecer tu contraseña desde Trabajadores, en el sistema web. No compartas tu contraseña anterior. La recuperación requiere conexión; este formulario no envía correos ni cambia contraseñas automáticamente.") },
-        confirmButton = { TextButton(onClick = { showRecovery = false }) { Text("Entendido") } })
+    if (showRecovery) RecoveryDialog(vm, backendUrl, user) { showRecovery = false }
     if (showOffline) OfflineAccountDialog(
         state.offlineProfiles,
         onDismiss = { showOffline = false },

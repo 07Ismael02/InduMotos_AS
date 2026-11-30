@@ -9,6 +9,13 @@ data class PasswordChange(val claveActual: String, val claveNueva: String)
 /** El servidor rechazó el cambio con un motivo que se muestra tal cual al trabajador. */
 class PasswordChangeRejected(message: String) : Exception(message)
 
+/** Cuerpo de POST /api/v1/auth/recuperacion/solicitar (mismos nombres que la web). */
+@Serializable
+data class AccessRecoveryRequest(val usuario: String, val documento: String)
+
+/** La solicitud de recuperación no se pudo enviar; el mensaje se muestra tal cual. */
+class AccessRecoveryRejected(message: String) : Exception(message)
+
 /**
  * Misma política de contraseñas que el backend (PoliticaClave): de 12 a 100 caracteres, con mayúscula,
  * minúscula, número y símbolo, sin espacios y sin el usuario de la cuenta. El móvil la comprueba antes de

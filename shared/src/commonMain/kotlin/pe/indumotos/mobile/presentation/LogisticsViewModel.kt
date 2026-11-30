@@ -28,6 +28,14 @@ data class UiState(
     val passwordChange: Boolean = false
 )
 
+/** «Olvidé mi contraseña»: separado del ingreso para no mezclar sus avisos ni su espera. */
+data class RecoveryState(
+    val busy: Boolean = false,
+    val error: String? = null,
+    /** Mensaje del servidor cuando la solicitud se envió. */
+    val sent: String? = null
+)
+
 class LogisticsViewModel(
     private val repo: LogisticsRepository,
     private val save: LogisticsUseCase,
@@ -42,6 +50,37 @@ class LogisticsViewModel(
     private val mutable = MutableStateFlow(UiState());
 
     val state = mutable.asStateFlow()
+    private val mutableRecovery = MutableStateFlow(RecoveryState())
+    val recovery = mutableRecovery.asStateFlow()
+
+    /** Envía usuario y documento a Administración, igual que la web. No inicia sesión. */
+    fun requestRecovery(url: String, user: String, document: String) {
+        if (mutableRecovery.value.busy) return
+        val problem = when {
+            user.isBlank() -> "Escribe tu usuario."
+            document.isBlank() -> "Escribe tu DNI o documento."
+            else -> null
+        }
+        if (problem != null) {
+            mutableRecovery.value = RecoveryState(error = problem)
+            return
+        }
+        mutableRecovery.value = RecoveryState(busy = true)
+        viewModelScope.launch {
+            mutableRecovery.value = try {
+                RecoveryState(sent = repo.requestAccessRecovery(url, user, document))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                RecoveryState(error = e.message ?: "No se pudo completar. Inténtalo de nuevo.")
+            }
+        }
+    }
+
+    fun closeRecovery() {
+        if (!mutableRecovery.value.busy) mutableRecovery.value = RecoveryState()
+    }
+
     private fun work(block: suspend () -> Unit) {
         if (mutable.value.busy) return;
         mutable.update {

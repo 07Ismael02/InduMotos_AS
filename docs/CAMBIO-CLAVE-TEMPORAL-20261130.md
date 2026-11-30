@@ -1,4 +1,4 @@
-# Cambio obligatorio de la contraseña temporal — 30/11/2026
+# Cambio de contraseña temporal y recuperación de acceso — 30/11/2026
 
 Rama `feature/gutierrez-acceso-movil` (Luciana).
 
@@ -50,5 +50,33 @@ Todo lo demás responde 403. Antes de este cambio, ese trabajador quedaba bloque
   - Después se restauró la contraseña demo de `mramos`.
 - **Observación:** tras varios minutos sin uso, el primer envío desde el emulador mostró «No hay conexión» y al repetirlo funcionó. Es lo mismo que la primera lectura de Llegadas (ver CONEXION-BACKEND-EQUIPO-20261130.md). Conviene comprobarlo en un teléfono real.
 
+## «Olvidé mi contraseña» (solicitud a Administración)
+Antes, el botón solo mostraba un texto. Ahora abre `RecoveryDialog`, que funciona igual que la web:
+1. Pide el usuario (se trae el que ya se escribió en el ingreso) y el DNI o documento.
+2. Si falta alguno, avisa «Escribe tu usuario.» o «Escribe tu DNI o documento.».
+3. Envía `POST /auth/recuperacion/solicitar` con `{usuario, documento}`, **sin sesión**, al mismo servidor del ingreso.
+4. Muestra el mensaje del servidor, que es el mismo exista o no la cuenta, y la nota «La solicitud vence en 24 horas».
+5. Si el servidor responde con error, por ejemplo 429 «Hiciste varias solicitudes seguidas…», se muestra ese texto tal cual.
+
+El estado de esta ventana (`RecoveryState`) va aparte del ingreso, para no mezclar avisos ni la espera.
+
+| Archivo | Cambio |
+|---|---|
+| `presentation/session/RecoveryDialog.kt` | Nuevo: ventana de dos pasos («Recupera tu acceso» → «Solicitud enviada») |
+| `presentation/session/LoginScreen.kt` | El diálogo informativo anterior se reemplaza por `RecoveryDialog` |
+| `presentation/LogisticsViewModel.kt` | `recovery`, `requestRecovery`, `closeRecovery` |
+| `data/RemoteRepository.kt` | `requestAccessRecovery`, sin token |
+| `domain/Models.kt` | `LogisticsRepository.requestAccessRecovery()`, con valor por defecto |
+| `domain/PasswordPolicy.kt` | `AccessRecoveryRequest` y `AccessRecoveryRejected` |
+
+**Verificación**
+- **89 pruebas sin fallos (5 nuevas):** `AccessRecoveryTest` (campos obligatorios, envío sin iniciar sesión, motivo del 429) y dos casos HTTP en `PasswordChangeHttpTest` (ruta pública sin `Authorization` con usuario y documento recortados, y 429).
+- **En el emulador:**
+  - Al faltar el DNI avisa antes de enviar.
+  - Con `psalazar` y su documento demo, el servidor registró la solicitud y la app mostró «Solicitud enviada».
+  - Después se borró esa solicitud de prueba de la base local.
+
+**Observación del entorno:** el primer envío llegó al servidor, pero la app no recibió la respuesta y mostró «No hay conexión…». Al repetirlo funcionó. El backend responde en menos de 0,1 s. Es la misma pérdida de la primera respuesta que se vio en Llegadas y en el cambio de contraseña con el emulador. Hay que comprobarlo en un teléfono real antes de concluir.
+
 ## Siguiente
-«Olvidé mi contraseña» con `POST /auth/recuperacion/solicitar` (usuario y documento), con los mismos mensajes que la web.
+Módulos por permisos en lugar de por nombre de rol, para que los roles nuevos creados en la web funcionen en la app. Pendiente de la decisión del equipo sobre Ensamblaje y Facturación.

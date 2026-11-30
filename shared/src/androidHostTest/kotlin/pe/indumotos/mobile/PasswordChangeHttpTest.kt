@@ -18,8 +18,12 @@ class PasswordChangeHttpTest {
         val mustChange: Boolean,
         val mode: String = "TRABAJADOR",
         val changeStatus: Int = 204,
-        val changeBody: String = ""
+        val changeBody: String = "",
+        val recoveryStatus: Int = 202,
+        val recoveryBody: String = "{}"
     ) : AutoCloseable {
+        var sentRecovery: JsonObject? = null
+        var recoveryAuthorization: String? = null
         val client = createHttpClient(OkHttp.create())
         val remote = RemoteRepository(client)
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -38,6 +42,11 @@ class PasswordChangeHttpTest {
                         sentChange = Json.parseToJsonElement(e.requestBody.readBytes().decodeToString()).jsonObject
                         changeAuthorization = e.requestHeaders.getFirst("Authorization")
                         changeStatus to changeBody
+                    }
+                    "auth/recuperacion/solicitar" -> {
+                        sentRecovery = Json.parseToJsonElement(e.requestBody.readBytes().decodeToString()).jsonObject
+                        recoveryAuthorization = e.requestHeaders.getFirst("Authorization")
+                        recoveryStatus to recoveryBody
                     }
                     else -> 404 to "{}"
                 }
@@ -99,6 +108,26 @@ class PasswordChangeHttpTest {
             val e = assertFailsWith<PasswordChangeRejected> { f.remote.changePassword("Temporal-1234", "Recepcion-2026!") }
             assertEquals(reason, e.message)
             assertTrue(f.remote.passwordChangePending())
+        }
+    }
+
+    @Test
+    fun recoveryRequestIsPublicAndReturnsTheServerMessage() = runTest {
+        val message = "Si tu usuario y tu documento son correctos, tu solicitud llegó a Administración."
+        Fixture(mustChange = false, recoveryStatus = 202, recoveryBody = """{"mensaje":"$message"}""").use { f ->
+            assertEquals(message, f.remote.requestAccessRecovery(f.origin, " psalazar ", " 71523469 "))
+            assertEquals("psalazar", f.sentRecovery!!["usuario"]!!.jsonPrimitive.content)
+            assertEquals("71523469", f.sentRecovery!!["documento"]!!.jsonPrimitive.content)
+            assertNull(f.recoveryAuthorization, "la solicitud no usa sesión")
+        }
+    }
+
+    @Test
+    fun tooManyRecoveryRequestsShowTheServerReason() = runTest {
+        val reason = "Hiciste varias solicitudes seguidas. Espera una hora o pide ayuda a Administración."
+        Fixture(mustChange = false, recoveryStatus = 429, recoveryBody = """{"error":"$reason"}""").use { f ->
+            val e = assertFailsWith<AccessRecoveryRejected> { f.remote.requestAccessRecovery(f.origin, "psalazar", "71523469") }
+            assertEquals(reason, e.message)
         }
     }
 

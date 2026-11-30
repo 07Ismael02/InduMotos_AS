@@ -71,6 +71,13 @@ interface LogisticsRepository {
     /** Reemplaza la contraseña de la cuenta conectada. Al terminar, el servidor cierra esta sesión. */
     suspend fun changePassword(current: String, new: String): Unit =
         error("Cambio de contraseña no disponible")
+
+    /**
+     * Pide a Administración recuperar el acceso (sin sesión). Devuelve el mensaje del servidor, que es el mismo
+     * exista o no la cuenta.
+     */
+    suspend fun requestAccessRecovery(baseUrl: String, user: String, document: String): String =
+        error("Recuperación de acceso no disponible")
 }
 
 object Rules {
