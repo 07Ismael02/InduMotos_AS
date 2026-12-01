@@ -305,23 +305,28 @@ fun GuidesScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    "Borrador local ${local.draft.posicion} · requiere revisión",
-                                    color = MaterialTheme.colorScheme.error
+                                    DraftStatusText.cardTitle(local.draft.posicion, local.state),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(local.detail ?: "Revisa los cambios antes de enviar.")
-                                Text("Teléfono: ${local.draft.marca} ${local.draft.modelo} · ${local.draft.color} · ${local.draft.chasisCompleto} · ${local.draft.numeroMotor}")
-                                registration?.borradores?.firstOrNull { it.posicion == local.draft.posicion }
-                                    ?.let { server -> Text("Servidor: ${server.marca} ${server.modelo} · ${server.color} · ${server.chasisCompleto} · ${server.numeroMotor}") }
+                                Text("En el teléfono: " + DraftStatusText.summary(local.draft), style = MaterialTheme.typography.bodySmall)
+                                registration?.borradores?.firstOrNull { it.posicion == local.draft.posicion }?.let { server ->
+                                    Text("En el servidor: " + DraftStatusText.summary(server), style = MaterialTheme.typography.bodySmall)
+                                    DraftStatusText.differences(local.draft, server).takeIf { it.isNotEmpty() }?.let {
+                                        Text("Cambia: " + it.joinToString(", "), style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
                                 if (registration?.terminado != true) OutlinedButton(
                                     onClick = {
                                         resolve = local.draft.posicion to true
                                     },
                                     enabled = !s.busy && !offlineStatus.offline
-                                ) { Text("Revisé mis datos: reenviar") }
+                                ) { Text("Enviar mis datos") }
                                 TextButton(
                                     onClick = { resolve = local.draft.posicion to false },
                                     enabled = !s.busy
-                                ) { Text("Descartar copia local") }
+                                ) { Text("Usar los datos del servidor") }
                             }
                         }
                     }
@@ -368,8 +373,12 @@ fun GuidesScreen(
                             val saved = registration.borradores.any { it == draft } && local == null
                             DraftEditor(draft, s.options, s.busy, vm::edit)
                             Text(
-                                if (saved) "Confirmado en el servidor" else if (local?.draft == draft) "Guardado en el teléfono · ${if (local.state == "PENDING") "pendiente de envío" else "requiere revisión"}" else "Cambios sin guardar",
-                                color = if (saved) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error
+                                DraftStatusText.block(saved, local?.state, local?.draft == draft, DraftStatusText.isEmpty(draft)),
+                                color = when {
+                                    saved -> MaterialTheme.colorScheme.secondary
+                                    local == null && DraftStatusText.isEmpty(draft) -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    else -> MaterialTheme.colorScheme.error
+                                }
                             )
                             s.ocr?.sugerencias?.getOrNull(draft.posicion - 1)?.let { suggestion ->
                                 Text("OCR: ${suggestion.marca} ${suggestion.modelo} · ${suggestion.color} · ${suggestion.chasisCompleto}")
@@ -424,8 +433,8 @@ fun GuidesScreen(
     resolve?.let { (position, keep) ->
         AlertDialog(
             onDismissRequest = { resolve = null },
-            title = { Text(if (keep) "Confirmar datos revisados" else "Descartar copia local") },
-            text = { Text(if (keep) "Se comparará de nuevo la versión del servidor antes de enviar tus datos del bloque $position. Si vuelve a cambiar, se conservará el conflicto." else "Se eliminará únicamente la copia del teléfono del bloque $position. El servidor no se modifica.") },
+            title = { Text(if (keep) "Enviar mis datos" else "Usar los datos del servidor") },
+            text = { Text(if (keep) "Tus datos del teléfono reemplazarán los del servidor para la moto $position, solo si nadie más la cambió mientras tanto. Si vuelve a cambiar, se te avisará otra vez." else "Se borrará la copia del teléfono de la moto $position y quedarán los datos del servidor. El servidor no se modifica.") },
             confirmButton = {
                 TextButton(
                     onClick = {
