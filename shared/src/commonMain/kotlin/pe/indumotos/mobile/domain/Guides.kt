@@ -141,7 +141,7 @@ object GuideRules {
     /** Devuelve la guía como SERIE-00000000 o rechaza un formato distinto al de SUNAT. */
     fun guideNumber(input: String): String {
         val match = guideNumberPattern.matchEntire(input.trim().uppercase())
-            ?: throw IllegalArgumentException("Ingresa la guía como serie-número, por ejemplo T001-00012345.")
+            ?: throw IllegalArgumentException("Ingresa la guía como serie-número de SUNAT, por ejemplo T001-00012345.")
         val (series, number) = match.destructured
         require(number.trimStart('0').isNotEmpty()) { "El número de la guía debe ser mayor que cero." }
         return "$series-${number.padStart(8, '0')}"

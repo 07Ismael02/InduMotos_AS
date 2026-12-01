@@ -13,7 +13,7 @@ class DraftStatusTextTest {
     fun alGuardarExplicaQuePasoConElBorrador() {
         assertEquals("Borrador 1 confirmado en el servidor.", DraftStatusText.afterSave(1, null, null))
         assertTrue(DraftStatusText.afterSave(1, "PENDING", null).contains("cuando vuelva la conexión"))
-        assertTrue(DraftStatusText.afterSave(1, "CONFLICT", "x").contains("otra persona cambió esta moto"))
+        assertTrue(DraftStatusText.afterSave(1, "CONFLICT", "Otro dispositivo cambió este borrador.").contains("otra persona cambió esta moto"))
         assertEquals("Borrador 2 no se envió: Tu cuenta ya no tiene permiso para registrar fichas.",
             DraftStatusText.afterSave(2, "DENIED", "Tu cuenta ya no tiene permiso para registrar fichas."))
     }
@@ -29,6 +29,18 @@ class DraftStatusTextTest {
         assertTrue(DraftStatusText.block(false, "PENDING", true).contains("se enviará"))
         assertTrue(DraftStatusText.block(false, "CONFLICT", true).contains("otra persona"))
         assertTrue(DraftStatusText.block(false, "DENIED", true).startsWith("No enviado"))
+    }
+
+    @Test
+    fun unMotorRepetidoSePideCorregirNoDiceQueOtraPersonaLoCambio() {
+        val motor = "El número de motor ya figura en otra ficha o borrador."
+        assertEquals("Borrador 2 no se envió: $motor Corrígelo y vuelve a guardar.", DraftStatusText.afterSave(2, "CONFLICT", motor))
+        assertEquals("Moto 2 · revisa sus datos", DraftStatusText.cardTitle(2, "CONFLICT", motor))
+        assertEquals("No enviado · revisa el aviso de arriba", DraftStatusText.block(false, "CONFLICT", true, detail = motor))
+        // El control de versión, del teléfono o de la API, sí es "otra persona".
+        assertTrue(DraftStatusText.byOtherDevice("Otro dispositivo cambió este borrador. Revisa ambas versiones."))
+        assertTrue(DraftStatusText.byOtherDevice("La guía cambió en otro dispositivo. Revisa los borradores antes de volver a guardar."))
+        assertFalse(DraftStatusText.byOtherDevice(motor))
     }
 
     @Test

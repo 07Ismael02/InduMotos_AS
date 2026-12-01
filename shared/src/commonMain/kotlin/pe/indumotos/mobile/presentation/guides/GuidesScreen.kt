@@ -305,7 +305,7 @@ fun GuidesScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    DraftStatusText.cardTitle(local.draft.posicion, local.state),
+                                    DraftStatusText.cardTitle(local.draft.posicion, local.state, local.detail),
                                     color = MaterialTheme.colorScheme.error,
                                     style = MaterialTheme.typography.titleSmall
                                 )
@@ -373,7 +373,7 @@ fun GuidesScreen(
                             val saved = registration.borradores.any { it == draft } && local == null
                             DraftEditor(draft, s.options, s.busy, vm::edit)
                             Text(
-                                DraftStatusText.block(saved, local?.state, local?.draft == draft, DraftStatusText.isEmpty(draft)),
+                                DraftStatusText.block(saved, local?.state, local?.draft == draft, DraftStatusText.isEmpty(draft), local?.detail),
                                 color = when {
                                     saved -> MaterialTheme.colorScheme.secondary
                                     local == null && DraftStatusText.isEmpty(draft) -> MaterialTheme.colorScheme.onSurfaceVariant
