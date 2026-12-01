@@ -12,8 +12,15 @@ data class VehicleSpecs(
     val version: Long = 0
 )
 
+/** Foto propia de la moto: quién la subió y cuándo. */
 @Serializable
-data class VehiclePhoto(val id: Long, val mime: String, val fecha: String)
+data class VehiclePhoto(val id: Long, val mime: String, val fecha: String, val autor: String? = null)
+
+/** Reglas de las fotos de cada moto, iguales a las de la API y la web. */
+object VehiclePhotoRules {
+    const val MAX_PHOTOS = 3
+    const val HINT = "Hasta 3 fotos JPG o PNG de hasta 5 MB."
+}
 
 /**
  * Lo que la ficha técnica del modelo (Catálogo del sistema web) ya define para todas sus unidades.
@@ -131,6 +138,7 @@ interface VehicleRepository {
     suspend fun history(id: Long): List<VehicleChange>
     suspend fun photo(id: Long, photo: Long): ByteArray
     suspend fun addPhoto(id: Long, photo: GuidePhoto): VehicleCard
+    suspend fun removePhoto(id: Long, photo: Long): VehicleCard
     suspend fun availability(id: Long): VehicleAvailability
     suspend fun changeAvailability(id: Long, state: String, reason: String): VehicleAvailability
 }

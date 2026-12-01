@@ -131,6 +131,8 @@ class VehicleViewModel(private val repo: VehicleRepository) : ViewModel() {
 
     fun upload(photo: GuidePhoto) = work(VehicleArea.PHOTOS) {
         GuideRules.photo(photo);
+        if ((mutable.value.card?.fotos?.size ?: 0) >= VehiclePhotoRules.MAX_PHOTOS)
+            throw AppException(AppError.Conflict("La moto ya tiene ${VehiclePhotoRules.MAX_PHOTOS} fotos. Quita una para adjuntar otra."))
 
         val saved = repo.addPhoto(id, photo);
 
@@ -143,6 +145,21 @@ class VehicleViewModel(private val repo: VehicleRepository) : ViewModel() {
                 image = bytes,
                 index = index,
                 messages = mapOf(VehicleArea.PHOTOS to "Fotografía adjunta.")
+            )
+        }
+    }
+
+    /** Quita la foto que se está viendo y muestra la que quede en su lugar (o ninguna). */
+    fun removePhoto(photoId: Long) = work(VehicleArea.PHOTOS) {
+        val saved = repo.removePhoto(id, photoId);
+        val index = mutable.value.index.coerceAtMost(saved.fotos.lastIndex).coerceAtLeast(0);
+        val bytes = saved.fotos.getOrNull(index)?.let { repo.photo(id, it.id) };
+        mutable.update {
+            it.copy(
+                card = saved,
+                image = bytes,
+                index = index,
+                messages = mapOf(VehicleArea.PHOTOS to "Foto quitada.")
             )
         }
     }

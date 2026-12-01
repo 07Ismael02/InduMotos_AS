@@ -323,35 +323,75 @@ internal fun VehiclePhotosSection(
 ) {
     val s by vm.state.collectAsState()
     var selectionError by remember { mutableStateOf<String?>(null) }
+    var confirmRemove by remember { mutableStateOf<VehiclePhoto?>(null) }
+    val canEdit = !offline && account.can("FICHAS_EDITAR")
+    val photos = s.card?.fotos.orEmpty()
+    val current = photos.getOrNull(s.index)
     DetailGroup("Fotografías") {
         selectionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         AreaNotice(s, VehicleArea.PHOTOS)
-        val photos = s.card?.fotos.orEmpty()
-        val bitmap = remember(s.image) { s.image?.let(::decodeGuideImage) }
-        if (bitmap != null) {
-            Image(
+        if (photos.isEmpty()) {
+            Text("Sin fotografías de esta unidad.", style = MaterialTheme.typography.bodyMedium)
+        } else {
+            val bitmap = remember(s.image) { s.image?.let(::decodeGuideImage) }
+            if (bitmap != null) Image(
                 bitmap,
-                "Fotografía adjunta de la motocicleta",
-                Modifier.fillMaxWidth().height(220.dp),
+                "Fotografía ${s.index + 1} de la motocicleta",
+                Modifier.fillMaxWidth().height(240.dp),
                 contentScale = ContentScale.Fit
-            )
-        } else Text("Sin fotografías de esta unidad.", style = MaterialTheme.typography.bodyMedium)
-        if (photos.size > 1) Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-        ) {
-            OutlinedButton(onClick = { vm.photo(s.index - 1) }, enabled = !s.busy && s.index > 0) { Text("Anterior") }
-            Text("${s.index + 1} / ${photos.size}")
-            OutlinedButton(onClick = { vm.photo(s.index + 1) }, enabled = !s.busy && s.index < photos.lastIndex) { Text("Siguiente") }
-        }
-        if (!offline && account.can("FICHAS_EDITAR")) OutlinedButton(onClick = {
-            pick { result ->
-                selectionError = result.error
-                if (result.photos.size == 1) vm.upload(result.photos.first())
-                else if (result.photos.isNotEmpty()) selectionError = "Selecciona una sola foto por envío."
+            ) else if (s.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else Text("No se pudo mostrar la foto.", color = MaterialTheme.colorScheme.error)
+            current?.let { p ->
+                Text(
+                    "Foto ${s.index + 1} de ${photos.size}" + (p.autor?.let { " · $it" } ?: "") + " · " + limaTimestamp(p.fecha),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-        }, enabled = !s.busy && photos.size < 3) { Text("Adjuntar fotografía") }
+            if (photos.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { vm.photo(s.index - 1) },
+                    enabled = !s.busy && s.index > 0,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Anterior") }
+                OutlinedButton(
+                    onClick = { vm.photo(s.index + 1) },
+                    enabled = !s.busy && s.index < photos.lastIndex,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Siguiente") }
+            }
+        }
+        if (canEdit) {
+            val full = photos.size >= VehiclePhotoRules.MAX_PHOTOS
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    selectionError = null
+                    pick { result ->
+                        selectionError = result.error
+                        if (result.photos.size == 1) vm.upload(result.photos.first())
+                        else if (result.photos.isNotEmpty()) selectionError = "Selecciona una sola foto por envío."
+                    }
+                }, enabled = !s.busy && !full) { Text("Adjuntar (${photos.size}/${VehiclePhotoRules.MAX_PHOTOS})") }
+                if (current != null) OutlinedButton(onClick = { confirmRemove = current }, enabled = !s.busy) {
+                    Text("Quitar esta foto")
+                }
+            }
+            Text(
+                if (full) "Ya tiene ${VehiclePhotoRules.MAX_PHOTOS} fotos. Quita una para adjuntar otra." else VehiclePhotoRules.HINT,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    confirmRemove?.let { photo ->
+        AlertDialog(
+            onDismissRequest = { confirmRemove = null },
+            title = { Text("Quitar foto") },
+            text = { Text("La foto dejará de verse en la ficha de esta moto, en el móvil y en la web. Quedará registrado quién la quitó.") },
+            confirmButton = {
+                Button(onClick = { confirmRemove = null; vm.removePhoto(photo.id) }, enabled = !s.busy) { Text("Quitar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancelar") } })
     }
 }
 

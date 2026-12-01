@@ -34,6 +34,9 @@ class VehicleRemoteRepository(private val remote: RemoteRepository) : VehicleRep
     override suspend fun addPhoto(id: Long, photo: GuidePhoto): VehicleCard =
         json.decodeFromString(remote.uploadImage("motocicletas/$id/fotos", emptyMap(), photo))
 
+    override suspend fun removePhoto(id: Long, photo: Long): VehicleCard =
+        json.decodeFromString(remote.send("motocicletas/$id/fotos/$photo", method = "DELETE", onlineOnly = true))
+
     override suspend fun availability(id: Long): VehicleAvailability =
         json.decodeFromString(remote.send("motocicletas/$id/disponibilidad"))
 

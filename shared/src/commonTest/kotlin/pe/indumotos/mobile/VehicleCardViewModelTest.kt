@@ -42,8 +42,19 @@ class VehicleCardViewModelTest {
         }
         override suspend fun history(id: Long) =
             listOf(VehicleChange(card.datos, "Rosa Huamán Torres", "2026-11-30T22:18:06Z"))
-        override suspend fun photo(id: Long, photo: Long) = ByteArray(0)
-        override suspend fun addPhoto(id: Long, photo: GuidePhoto) = card
+        val removed = mutableListOf<Long>()
+        var uploads = 0
+        override suspend fun photo(id: Long, photo: Long) = byteArrayOf(photo.toByte())
+        override suspend fun addPhoto(id: Long, photo: GuidePhoto): VehicleCard {
+            uploads++
+            card = card.copy(fotos = card.fotos + VehiclePhoto(card.fotos.size + 10L, photo.mime, "2026-11-30T22:00:00Z", "Rosa Huamán Torres"))
+            return card
+        }
+        override suspend fun removePhoto(id: Long, photo: Long): VehicleCard {
+            removed += photo
+            card = card.copy(fotos = card.fotos.filterNot { it.id == photo })
+            return card
+        }
         override suspend fun availability(id: Long): VehicleAvailability {
             if (availabilityFails) throw AppException(AppError.Forbidden)
             return VehicleAvailability(id, "CH", "Honda", "CB 190R", "Rojo", null, "DISPONIBLE", "Lista", puedeOfrecerse = true)
@@ -109,6 +120,53 @@ class VehicleCardViewModelTest {
         vm.load(7, readState = false); advanceUntilIdle()
         vm.history(); advanceUntilIdle()
         assertEquals("Rosa Huamán Torres", vm.state.value.history?.single()?.actor)
+    }
+
+    private fun photos(n: Int) = (1..n).map { VehiclePhoto(it.toLong(), "image/jpeg", "2026-11-30T22:00:00Z", "Rosa Huamán Torres") }
+    private val jpeg = GuidePhoto("moto.jpg", "image/jpeg", byteArrayOf(1, 2, 3))
+
+    @Test
+    fun adjuntarMuestraLaFotoNuevaConSuMensaje() = runTest {
+        val repo = Fake().apply { card = VehicleCard(fotos = photos(1)) }
+        val vm = VehicleViewModel(repo)
+        vm.load(7, readState = false); advanceUntilIdle()
+        vm.upload(jpeg); advanceUntilIdle()
+        assertEquals(2, vm.state.value.card?.fotos?.size)
+        assertEquals(1, vm.state.value.index)
+        assertEquals("Fotografía adjunta.", vm.state.value.messages[VehicleArea.PHOTOS])
+    }
+
+    @Test
+    fun conTresFotosNoSeAdjuntaOtraYSeExplicaEnFotografias() = runTest {
+        val repo = Fake().apply { card = VehicleCard(fotos = photos(VehiclePhotoRules.MAX_PHOTOS)) }
+        val vm = VehicleViewModel(repo)
+        vm.load(7, readState = false); advanceUntilIdle()
+        vm.upload(jpeg); advanceUntilIdle()
+        assertEquals(0, repo.uploads)
+        assertTrue(vm.state.value.errors[VehicleArea.PHOTOS]!!.contains("3 fotos"))
+    }
+
+    @Test
+    fun quitarLaUltimaFotoMuestraLaAnteriorYQuitarTodasDejaLaSeccionVacia() = runTest {
+        val repo = Fake().apply { card = VehicleCard(fotos = photos(2)) }
+        val vm = VehicleViewModel(repo)
+        vm.load(7, readState = false); advanceUntilIdle()
+        vm.photo(1); advanceUntilIdle()
+        vm.removePhoto(2); advanceUntilIdle()
+        assertEquals(listOf(2L), repo.removed)
+        assertEquals(0, vm.state.value.index)
+        assertEquals(1, vm.state.value.image?.single()?.toInt())
+        assertEquals("Foto quitada.", vm.state.value.messages[VehicleArea.PHOTOS])
+        vm.removePhoto(1); advanceUntilIdle()
+        assertTrue(vm.state.value.card!!.fotos.isEmpty())
+        assertNull(vm.state.value.image)
+    }
+
+    @Test
+    fun leeElAutorDeCadaFoto() {
+        val card = Json { ignoreUnknownKeys = true }.decodeFromString<VehicleCard>("""{"datos":{"version":0},
+            "fotos":[{"id":1,"mime":"image/png","tamano":1204612,"fecha":"2026-12-01T00:12:14Z","autor":"Rosa Huamán Torres"}]}""")
+        assertEquals("Rosa Huamán Torres", card.fotos.single().autor)
     }
 
     @Test
