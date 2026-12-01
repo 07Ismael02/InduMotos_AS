@@ -48,6 +48,8 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
     var creating by remember { mutableStateOf(false) }
     var action by remember { mutableStateOf<String?>(null) }
     var removal by remember { mutableStateOf<AssignedUnit?>(null) }
+    // 0 = registrar salida; otro valor = id de la moto cuya recepción se confirma.
+    var confirmShipment by remember { mutableStateOf<Long?>(null) }
     var chassis by remember(state.line?.id) { mutableStateOf("") }
     LocalSystemBack.current(state.selected != null && !state.busy) {
         if (state.line != null) vm.closeLine() else vm.list(state.page)
@@ -150,7 +152,7 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
                     )
                     Text(statusLabel(selected.estado), color = MaterialTheme.colorScheme.secondary)
                     Text(
-                        "Solicitante: ${selected.solicitante}\nDestino: ${selected.destinoNombre.ifBlank { "#${selected.destinoId}" }}\nCreada: ${selected.creadaEn}",
+                        "Solicitante: ${selected.solicitante}\nDestino: ${selected.destinoNombre.ifBlank { "#${selected.destinoId}" }}\nCreada: ${limaTimestamp(selected.creadaEn)}",
                         fontSize = 12.sp
                     )
                     selected.observacion?.takeIf { it.isNotBlank() }?.let { Text(it) }
@@ -197,6 +199,45 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
                                 onClick = { vm.line(line) },
                                 enabled = !state.busy
                             ) { Text(if (selected.estado == "EN_PREPARACION") "Elegir motocicletas para este modelo" else "Ver motocicletas asignadas") }
+                        }
+                    }
+                }
+                if (ShipmentRules.shows(selected.estado, state.shipments)) item {
+                    // «Salida y recepción» de la web: Almacén registra la salida; la tienda confirma la recepción.
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Salida y recepción", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "La ubicación de cada moto cambia solo cuando la tienda confirma que la recibió.",
+                                fontSize = 12.sp
+                            )
+                            if (ShipmentRules.canDispatch(account.permits(TRANSFER_UNITS), selected.estado, state.shipments))
+                                Button(
+                                    onClick = { confirmShipment = 0L },
+                                    enabled = !state.busy,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Registrar salida de almacén") }
+                            if (state.shipments.isEmpty()) Text("Todavía no se registra la salida de almacén.", fontSize = 12.sp)
+                            state.shipments.forEach { s ->
+                                HorizontalDivider()
+                                Text(s.chasis, fontWeight = FontWeight.SemiBold)
+                                Text("${s.origen} → ${s.destino}", fontSize = 12.sp)
+                                Text(
+                                    ShipmentRules.label(s.estado) +
+                                        ((s.recibidoEn ?: s.despachadoEn)?.let { " · " + limaTimestamp(it) } ?: ""),
+                                    fontSize = 12.sp,
+                                    color = if (s.estado == ShipmentRules.IN_TRANSIT) MaterialTheme.colorScheme.tertiary
+                                    else MaterialTheme.colorScheme.primary
+                                )
+                                if (ShipmentRules.canReceive(
+                                        account.permits(CONFIRM_RECEPTION), s, selected.solicitante,
+                                        account.nombreUsuario, account.rolCodigo
+                                    )
+                                ) OutlinedButton(
+                                    onClick = { confirmShipment = s.motocicletaId },
+                                    enabled = !state.busy
+                                ) { Text("Confirmar recepción") }
+                            }
                         }
                     }
                 }
@@ -311,6 +352,26 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
             removal = null;
             vm.remove(unit, reason)
         }
+    }
+    confirmShipment?.let { target ->
+        val shipment = state.shipments.firstOrNull { it.motocicletaId == target }
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) confirmShipment = null },
+            title = { Text(if (target == 0L) "Registrar salida de almacén" else "Confirmar recepción") },
+            text = {
+                Text(
+                    if (target == 0L) "Las motos asignadas pasan a «En camino» hacia la tienda de destino."
+                    else "Confirma solo si la moto ${shipment?.chasis.orEmpty()} ya está físicamente en ${shipment?.destino.orEmpty()}. Su ubicación cambiará a esa tienda."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    confirmShipment = null
+                    if (target == 0L) vm.dispatch() else vm.receive(target)
+                }, enabled = !state.busy) { Text("Confirmar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmShipment = null }) { Text("Cancelar") } }
+        )
     }
 }
 

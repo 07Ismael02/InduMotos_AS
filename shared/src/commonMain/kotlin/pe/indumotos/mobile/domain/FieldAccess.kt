@@ -12,7 +12,8 @@ object FieldAccess {
     private val byRole: Map<String, Set<Module>> = mapOf(
         "ALMACEN" to setOf(Module.ARRIVALS, Module.INVENTORY, Module.TRANSFERS, Module.REQUESTS),
         "INVENTARIOS" to setOf(Module.FICHAS, Module.INVENTORY),
-        "COMERCIAL" to setOf(Module.REQUESTS),
+        // El vendedor en tienda: pedir motos (Reposición de tienda) y ver dónde está cada una (Buscar motos).
+        "COMERCIAL" to setOf(Module.REQUESTS, Module.SEARCH),
         // El mecánico confirma el armado desde el taller (pedidos de ensamblaje de /api/v1/ensamblaje).
         "ENSAMBLAJE" to setOf(Module.REQUESTS, Module.ASSEMBLY),
         "FACTURACION" to setOf(Module.INVENTORY),

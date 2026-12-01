@@ -27,7 +27,8 @@ data class OperationsState(
     val line: RequestLine? = null,
     val assigned: List<AssignedUnit> = emptyList(),
     val eligible: List<EligibleUnit> = emptyList(),
-    val movements: List<TransferRecord> = emptyList()
+    val movements: List<TransferRecord> = emptyList(),
+    val shipments: List<Shipment> = emptyList()
 )
 
 class OperationsViewModel(
@@ -112,7 +113,35 @@ class OperationsViewModel(
     private suspend fun refresh(id: Long) {
         val request = repo.request(id)
         val events = repo.events(id)
-        mutable.update { it.copy(selected = request, events = events, eligible = emptyList()) }
+        // Salida y recepción: solo existe en línea; sin conexión el detalle se muestra igual.
+        val shipments = try {
+            repo.shipments(id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: AppException) {
+            if (e.error == AppError.Unauthorized) throw e
+            emptyList()
+        }
+        mutable.update { it.copy(selected = request, events = events, eligible = emptyList(), shipments = shipments) }
+    }
+
+    /** Almacén registra la salida de las motos asignadas (como «Registrar salida de almacén» en la web). */
+    fun dispatch() = work(true) {
+        val r = requireNotNull(mutable.value.selected)
+        require(r.estado == "ATENDIDA" && mutable.value.shipments.isEmpty()) {
+            "La salida ya fue registrada o la solicitud aún no está atendida. Actualiza el detalle."
+        }
+        val shipments = repo.dispatch(r.id)
+        mutable.update { it.copy(shipments = shipments, message = "Salida de almacén registrada: ${shipments.size} motos en camino.") }
+    }
+
+    /** La tienda confirma que recibió la moto: recién ahí cambia su ubicación (igual que la web). */
+    fun receive(motorcycle: Long) = work(true) {
+        val r = requireNotNull(mutable.value.selected)
+        val shipment = mutable.value.shipments.firstOrNull { it.motocicletaId == motorcycle }
+        require(shipment?.estado == ShipmentRules.IN_TRANSIT) { "Esta moto ya fue recibida. Actualiza el detalle." }
+        val shipments = repo.receive(r.id, motorcycle)
+        mutable.update { it.copy(shipments = shipments, message = "Recepción confirmada: ${shipment!!.chasis} ya está en ${shipment.destino}.") }
     }
 
     fun select(id: Long) =

@@ -97,6 +97,11 @@ interface OperationsRepository {
     suspend fun remove(id: Long, line: Long, association: Long, reason: String)
     suspend fun transfer(motorcycle: Long, destination: Long): TransferRecord
     suspend fun transfers(motorcycle: Long): List<TransferRecord>
+
+    // Salida y recepción (GET/POST /solicitudes/{id}/envios).
+    suspend fun shipments(id: Long): List<Shipment> = emptyList()
+    suspend fun dispatch(id: Long): List<Shipment> = emptyList()
+    suspend fun receive(id: Long, motorcycle: Long): List<Shipment> = emptyList()
 }
 
 object OperationRules {
@@ -134,4 +139,36 @@ fun statusLabel(value: String) = when (value) {
     "RECHAZADA" -> "Rechazada";
     "ANULADA" -> "Anulada";
     else -> value
+}
+
+const val CONFIRM_RECEPTION = "RECEPCIONES_CONFIRMAR"
+
+/** Salida de almacén y recepción en tienda de una reposición (mismo contrato que Seguimiento en la web). */
+@Serializable
+data class Shipment(
+    val motocicletaId: Long,
+    val chasis: String,
+    val origen: String = "",
+    val destino: String = "",
+    val estado: String,
+    val despachadoEn: String? = null,
+    val recibidoEn: String? = null
+)
+
+/** Mismas reglas que la sección «Salida y recepción» de la web. */
+object ShipmentRules {
+    const val IN_TRANSIT = "EN_TRANSITO"
+
+    /** La sección aparece cuando la reposición está atendida o ya tiene envíos. */
+    fun shows(requestState: String, shipments: List<Shipment>) = requestState == "ATENDIDA" || shipments.isNotEmpty()
+
+    /** Almacén registra la salida una sola vez, con la reposición atendida. */
+    fun canDispatch(canTransfer: Boolean, requestState: String, shipments: List<Shipment>) =
+        canTransfer && requestState == "ATENDIDA" && shipments.isEmpty()
+
+    /** Solo quien pidió la reposición (o Administración) confirma que la moto llegó a su tienda. */
+    fun canReceive(canConfirm: Boolean, shipment: Shipment, requester: String, user: String, role: String) =
+        canConfirm && shipment.estado == IN_TRANSIT && (requester.equals(user, ignoreCase = true) || role == "ADMIN")
+
+    fun label(state: String) = if (state == IN_TRANSIT) "En camino" else "Recibida en tienda"
 }

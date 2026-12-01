@@ -53,6 +53,8 @@ enum class Module(val title: String, val permission: String, val description: St
     TRANSFERS("Traslados", READ_LOCATIONS, "Consultar recorrido y trasladar motocicletas"),
     // Mismo nombre que en la web: son los pedidos de motos de las tiendas (/api/v1/solicitudes).
     REQUESTS("Reposición de tienda", READ_REQUESTS, "Crear y atender solicitudes por líneas"),
+    // Mismo nombre que la web; solo consulta (/api/v1/comercial/motos).
+    SEARCH("Buscar motos", COMMERCIAL_SEARCH, "Consultar dónde está cada moto y si puedes ofrecerla"),
     ASSEMBLY("Ensamblaje", PREPARE_UNITS, "Ver tus motos por armar y guardar su avance")
 }
 

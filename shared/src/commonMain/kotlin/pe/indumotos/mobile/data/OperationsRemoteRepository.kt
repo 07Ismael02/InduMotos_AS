@@ -18,6 +18,20 @@ class OperationsRemoteRepository(private val remote: RemoteRepository) : Operati
         )
     )
 
+    override suspend fun shipments(id: Long): List<Shipment> =
+        json.decodeFromString(remote.send("solicitudes/$id/envios", onlineOnly = true))
+
+    override suspend fun dispatch(id: Long): List<Shipment> =
+        json.decodeFromString(remote.send("solicitudes/$id/envios/despacho", "{}", "POST"))
+
+    override suspend fun receive(id: Long, motorcycle: Long): List<Shipment> = json.decodeFromString(
+        remote.send(
+            "solicitudes/$id/envios/recepcion",
+            buildJsonObject { put("motocicletaId", motorcycle) }.toString(),
+            "POST"
+        )
+    )
+
     override suspend fun request(id: Long): AssemblyRequest =
         json.decodeFromString(remote.send("solicitudes/$id"))
 
