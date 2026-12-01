@@ -124,6 +124,11 @@ internal fun Login(
                     color = Ink
                 ) else Text("Ingresar", fontWeight = FontWeight.SemiBold)
             }
+            if (state.busy) Text(
+                "Conectando con el servidor… Si estuvo inactivo, puede tardar hasta un minuto.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             TextButton(
                 onClick = { showRecovery = true },
                 enabled = !state.busy

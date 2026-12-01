@@ -178,6 +178,7 @@ class LogisticsViewModel(
         if (state.value.busy || offlineStatus.value.syncing || offlineStatus.value.readOnlySession || state.value.access == null || state.value.passwordChange) return;
         viewModelScope.launch {
             try {
+                repo.keepAlive()
                 offline?.synchronize()
             } catch (e: CancellationException) {
                 throw e

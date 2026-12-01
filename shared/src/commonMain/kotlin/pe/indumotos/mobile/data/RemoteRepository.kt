@@ -227,8 +227,44 @@ class RemoteRepository(
         return checkedText(response)
     }
 
+    /**
+     * Render (plan gratuito) duerme la API tras 15 minutos sin uso y tarda hasta un minuto en despertarla:
+     * antes de ingresar se espera a que responda, en lugar de fallar por tiempo.
+     */
+    private suspend fun wakeServer(origin: String) {
+        try {
+            http.request(origin.trim().trimEnd('/') + "/api/health") {
+                method = HttpMethod.Get
+                timeout {
+                    connectTimeoutMillis = 90_000
+                    requestTimeoutMillis = 90_000
+                    socketTimeoutMillis = 90_000
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AppException(AppError.Network)
+        }
+    }
+
+    override suspend fun keepAlive() {
+        if (base.isBlank()) return
+        try {
+            http.request(base.removeSuffix("api/v1/") + "api/health") {
+                method = HttpMethod.Get
+                timeout { requestTimeoutMillis = 10_000 }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Sin red o servidor despertando: la sincronización ya informa el estado de la conexión.
+        }
+    }
+
     override suspend fun login(baseUrl: String, user: String, password: String): Access {
         require(Rules.server(baseUrl)) { "Ingresa una dirección HTTP o HTTPS" };
+        wakeServer(baseUrl)
         base =
             baseUrl.trim().trimEnd('/') + "/api/v1/";
         token = ""
@@ -383,6 +419,11 @@ class RemoteRepository(
     /** Ruta pública: no lleva token ni cambia la sesión ni el servidor elegido. */
     override suspend fun requestAccessRecovery(baseUrl: String, user: String, document: String): String {
         require(Rules.server(baseUrl)) { "Ingresa una dirección HTTP o HTTPS" }
+        try {
+            wakeServer(baseUrl)
+        } catch (e: AppException) {
+            throw AccessRecoveryRejected("No hay conexión con el servidor. Revisa tu internet o avisa a soporte técnico.")
+        }
         val response = try {
             http.request(baseUrl.trim().trimEnd('/') + "/api/v1/auth/recuperacion/solicitar") {
                 method = HttpMethod.Post

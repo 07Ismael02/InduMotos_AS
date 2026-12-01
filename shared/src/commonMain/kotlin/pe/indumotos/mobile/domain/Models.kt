@@ -56,6 +56,9 @@ enum class Module(val title: String, val permission: String, val description: St
 }
 
 interface LogisticsRepository {
+    /** Avisa al servidor que la app sigue en uso (Render gratuito duerme la API tras 15 min sin tráfico). */
+    suspend fun keepAlive() {}
+
     suspend fun arrivals(guide: String): List<JsonObject> =
         error("Consulta de llegadas no disponible")
 
