@@ -93,7 +93,8 @@ fun GuidesScreen(
         editing
     ) {
         vm.reset();
-        if (can("INVENTARIO_CONSULTAR")) vm.list()
+        // Fichas trabaja sobre guías pendientes; Llegadas muestra todas, igual que la web.
+        if (can("INVENTARIO_CONSULTAR")) vm.list(filter = if (editing) "PENDIENTE" else "")
     }
     LaunchedEffect(s.expired) { if (s.expired) expired() }
     LaunchedEffect(s.selected?.id) { if (s.selected != null) creating = false }
@@ -159,17 +160,15 @@ fun GuidesScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = s.filter == "PENDIENTE",
-                                onClick = { vm.list(query, "PENDIENTE") },
-                                enabled = !s.busy,
-                                label = { Text("Pendientes") })
-                            FilterChip(
-                                selected = s.filter == "CONFIRMADA",
-                                onClick = { vm.list(query, "CONFIRMADA") },
-                                enabled = !s.busy,
-                                label = { Text("Confirmadas") })
+                            ArrivalText.filters.forEach { (value, label) ->
+                                FilterChip(
+                                    selected = s.filter == value,
+                                    onClick = { vm.list(query, value) },
+                                    enabled = !s.busy,
+                                    label = { Text(label) })
+                            }
                         }
+                        s.page?.let { Text("${it.totalElementos} guías", style = MaterialTheme.typography.labelMedium) }
                         OutlinedButton(
                             onClick = { vm.list(query, s.filter) },
                             enabled = !s.busy
@@ -190,8 +189,16 @@ fun GuidesScreen(
                                 "Guía ${row.numeroGuia}",
                                 style = MaterialTheme.typography.titleMedium
                             )
-                            Text("${row.estadoRegistro} · ${row.cantidadRecibida} recibidas")
-                            Text("${limaTimestamp(row.fechaLlegada)} · ${row.receptorUsuario}")
+                            Text(
+                                ArrivalText.state(row.estadoRegistro),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (row.estadoRegistro == "CONFIRMADA") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+                            )
+                            Text(ArrivalText.quantities(row))
+                            Text("${limaTimestamp(row.fechaLlegada)} · Registró: ${row.receptorUsuario}")
+                            row.observacion?.takeIf { it.isNotBlank() }?.let {
+                                Text("Observación: $it", style = MaterialTheme.typography.bodySmall)
+                            }
                             Text(if (canEdit && row.estadoRegistro == "PENDIENTE") "Continuar registro →" else "Consultar guía →")
                         }
                     }
@@ -232,9 +239,29 @@ fun GuidesScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Text(
-                    "Declaradas: ${arrival.cantidadDeclarada} · Recibidas: ${arrival.cantidadRecibida}",
+                    ArrivalText.state(arrival.estadoRegistro) + " · " + ArrivalText.quantities(arrival),
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
+                Text(
+                    "${limaTimestamp(arrival.fechaLlegada)} · Registró: ${arrival.receptorUsuario}",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                ArrivalText.difference(arrival)?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                arrival.observacion?.takeIf { it.isNotBlank() }?.let {
+                    Text("Observación: $it", style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                s.detail?.confirmadoPor?.let { quien ->
+                    Text(
+                        "Confirmada por $quien" + (s.detail?.confirmadoEn?.let { " · " + limaTimestamp(it) } ?: ""),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
                 val registration = s.registration
                 if (s.imageBytes != null && compactPhoto) TextButton(onClick = {
                     zoom = true

@@ -77,12 +77,12 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
                 item {
                     OperationMessages(state)
                     Text(
-                        "Solicitudes de ensamblaje",
+                        Module.REQUESTS.title,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Solicita modelos y cantidades; consulta su atención y los chasis vinculados.",
+                        "Pedidos de motos de las tiendas: modelos, cantidades, chasis asignados y su avance.",
                         fontSize = 13.sp
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

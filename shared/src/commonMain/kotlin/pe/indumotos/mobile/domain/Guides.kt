@@ -23,8 +23,31 @@ data class ArrivalDetail(
     val llegada: Arrival,
     val fichas: List<JsonObject>,
     val cantidadFichas: Int,
-    val diferenciaInformativa: Int
+    val diferenciaInformativa: Int,
+    val confirmadoPor: String? = null,
+    val confirmadoEn: String? = null
 )
+
+/** Textos de una guía iguales a los de la web (Llegadas). */
+object ArrivalText {
+    /** Filtro de estado: "" = todas, como la web. */
+    val filters = listOf("" to "Todas", "PENDIENTE" to "Pendientes", "CONFIRMADA" to "Confirmadas")
+
+    fun state(value: String): String = if (value == "CONFIRMADA") "Confirmada" else "Pendiente"
+
+    fun quantities(arrival: Arrival): String =
+        "Declaradas: ${arrival.cantidadDeclarada} · Recibidas: ${arrival.cantidadRecibida}"
+
+    /** Aviso solo cuando lo recibido no coincide con lo declarado en la guía. */
+    fun difference(arrival: Arrival): String? {
+        val d = arrival.cantidadRecibida - arrival.cantidadDeclarada
+        return when {
+            d > 0 -> "Se recibieron $d más de lo declarado en la guía."
+            d < 0 -> "Se recibieron ${-d} menos de lo declarado en la guía."
+            else -> null
+        }
+    }
+}
 
 @Serializable
 data class GuideImage(
