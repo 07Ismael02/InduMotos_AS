@@ -48,8 +48,8 @@ class ServerWakeHttpTest {
 
     @Test
     fun alIngresarEsperaQueElServidorDespierteAntesDeIniciarSesion() = runTest {
-        // 6 s: más que la espera normal de una consulta (5 s), como un servidor que está despertando.
-        Fixture(healthDelayMs = 6_000).use { f ->
+        // 25 s: más que la espera normal de una consulta (20 s), como un servidor que está despertando.
+        Fixture(healthDelayMs = 25_000).use { f ->
             val access = f.remote.login(f.origin, "rhuaman", "clave-de-prueba")
             assertEquals("rhuaman", access.nombreUsuario)
             assertEquals(listOf("health", "v1/auth/login", "v1/auth/me"), f.calls.take(3))

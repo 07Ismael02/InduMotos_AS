@@ -45,8 +45,9 @@ class RemoteRepository(
                     if (path.endsWith("sugerencias-ocr")) timeout {
                         requestTimeoutMillis = 120000
                     } else if (method == "GET") timeout {
-                        connectTimeoutMillis = 2500;
-                        requestTimeoutMillis = 5000
+                        // Servidor en internet (Render + Neon): al despertar, las primeras consultas tardan más.
+                        connectTimeoutMillis = 10_000;
+                        requestTimeoutMillis = 20_000
                     };
                     contentType(ContentType.Application.Json);
                     if (sentToken.isNotEmpty()) bearerAuth(
