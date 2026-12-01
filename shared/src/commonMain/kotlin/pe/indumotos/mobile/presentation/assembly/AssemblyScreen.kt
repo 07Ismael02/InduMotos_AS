@@ -34,7 +34,7 @@ fun AssemblyScreen(account: Access, expired: () -> Unit) {
     }
     LaunchedEffect(state.expired) { if (state.expired) expired() }
     val selected = state.selected
-    // Con la lista a la vista y la app en pantalla, se actualiza sola cada 30 s (como la web).
+    // Con la lista a la vista y la app en pantalla, se actualiza sola cada 10 s (igual que la web).
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(account.usuarioId, selected == null) {
         if (selected == null) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
@@ -56,7 +56,7 @@ fun AssemblyScreen(account: Access, expired: () -> Unit) {
     }
 }
 
-internal const val AUTO_REFRESH_MS = 30_000L
+internal const val AUTO_REFRESH_MS = 10_000L
 
 @Composable
 private fun Messages(state: AssemblyState) {
@@ -90,7 +90,7 @@ private fun OrderList(state: AssemblyState, vm: AssemblyViewModel) {
             Text(Module.ASSEMBLY.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(
                 "Motos en caja que Facturación te pidió armar. Guarda el avance apenas cambie, desde el taller. " +
-                    "La lista se actualiza sola cada 30 segundos.",
+                    "La lista se actualiza sola cada 10 segundos, como en la web.",
                 fontSize = 13.sp,
                 color = Muted
             )
