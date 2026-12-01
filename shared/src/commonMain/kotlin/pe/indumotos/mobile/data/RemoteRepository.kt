@@ -307,7 +307,7 @@ class RemoteRepository(
                                 filter.chasis,
                                 true
                             ) || text("chasisVista").contains(filter.chasis, true))
-                }.sortedBy { it["id"]!!.jsonPrimitive.long }
+                }.sortedByDescending { it["id"]!!.jsonPrimitive.long } // Mismo orden que la API: lo más reciente primero.
             return InventoryPage(
                 matching.drop(page * 20).take(20),
                 page,

@@ -136,19 +136,18 @@ class LogisticsViewModel(
         if (module == Module.INVENTORY) work { loadRecent() }
     }
 
+    /**
+     * Al abrir Inventario se muestra la primera página tal como la entrega la API: las motos más
+     * recientes primero, igual que en la web, y la página 1 de N.
+     */
     private suspend fun loadRecent() {
         val first = repo.inventory(InventoryFilter(), 0);
-
-        val last = if (first.totalPaginas > 1) repo.inventory(
-            InventoryFilter(),
-            first.totalPaginas - 1
-        ) else first;
         mutable.update {
             it.copy(
-                rows = last.items.reversed(),
-                page = last.pagina,
-                pages = last.totalPaginas,
-                total = last.totalElementos
+                rows = first.items,
+                page = first.pagina,
+                pages = first.totalPaginas,
+                total = first.totalElementos
             )
         }
     }
