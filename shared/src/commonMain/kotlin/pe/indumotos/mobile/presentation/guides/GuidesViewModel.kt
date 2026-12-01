@@ -194,7 +194,8 @@ class GuidesViewModel(private val repo: GuideRepository, private val catalog: Ca
                     registration = result,
                     local = local,
                     drafts = it.drafts.map { d -> if (d.posicion == draft.posicion) normalized else d },
-                    message = if (local.any { row -> row.draft.posicion == draft.posicion }) "Borrador ${draft.posicion} guardado en el teléfono; revisa su estado de envío." else "Borrador ${draft.posicion} confirmado en el servidor."
+                    message = local.firstOrNull { row -> row.draft.posicion == draft.posicion }
+                        .let { row -> DraftStatusText.afterSave(draft.posicion, row?.state, row?.detail) }
                 )
             }
         } finally {

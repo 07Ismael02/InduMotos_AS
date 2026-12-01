@@ -26,6 +26,10 @@ fun limaTimestamp(value: String): String {
     return if (hour.isEmpty()) date else "$date $hour:$minute"
 }
 
+/** Año actual en hora de Lima a partir de milisegundos desde 1970. */
+fun limaYear(epochMillis: Long): Int =
+    civilDate((epochMillis / 1000 + LIMA_OFFSET_SECONDS).floorDiv(86400L)).first.toInt()
+
 private fun two(value: Long) = value.toString().padStart(2, '0')
 
 // Conversión de días desde 1970-01-01 a fecha civil (algoritmo de Howard Hinnant).

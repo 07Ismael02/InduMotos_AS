@@ -21,7 +21,9 @@ internal fun LocationSection(
     error: String?,
     message: String?,
     onLoad: () -> Unit,
-    onSave: (Site) -> Unit
+    onSave: (Site) -> Unit,
+    /** Acciones extra al final de la sección (p. ej. ver el recorrido completo). */
+    footer: @Composable ColumnScope.() -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     var selection by remember(location) { mutableStateOf<Site?>(null) }
@@ -86,5 +88,6 @@ internal fun LocationSection(
                 Text("Actualizar ubicación consultada")
             }
         }
+        footer()
     }
 }
