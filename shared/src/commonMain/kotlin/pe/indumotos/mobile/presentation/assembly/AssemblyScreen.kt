@@ -1,6 +1,7 @@
 package pe.indumotos.mobile.presentation.assembly
 
 import androidx.compose.foundation.layout.*
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +34,16 @@ fun AssemblyScreen(account: Access, expired: () -> Unit) {
     }
     LaunchedEffect(state.expired) { if (state.expired) expired() }
     val selected = state.selected
+    // Con la lista a la vista y la app en pantalla, se actualiza sola cada 30 s (como la web).
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(account.usuarioId, selected == null) {
+        if (selected == null) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                kotlinx.coroutines.delay(AUTO_REFRESH_MS)
+                vm.refresh()
+            }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         if (selected != null) Surface(tonalElevation = 2.dp) {
             OutlinedButton(
@@ -44,6 +55,8 @@ fun AssemblyScreen(account: Access, expired: () -> Unit) {
         if (selected == null) OrderList(state, vm) else OrderDetail(state, selected, vm)
     }
 }
+
+internal const val AUTO_REFRESH_MS = 30_000L
 
 @Composable
 private fun Messages(state: AssemblyState) {
@@ -74,9 +87,10 @@ private fun OrderList(state: AssemblyState, vm: AssemblyViewModel) {
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Messages(state)
-            Text("Pedidos de ensamblaje", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(Module.ASSEMBLY.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(
-                "Motos en caja que Facturación te pidió armar. Guarda el avance apenas cambie, desde el taller.",
+                "Motos en caja que Facturación te pidió armar. Guarda el avance apenas cambie, desde el taller. " +
+                    "La lista se actualiza sola cada 30 segundos.",
                 fontSize = 13.sp,
                 color = Muted
             )
@@ -98,6 +112,8 @@ private fun OrderList(state: AssemblyState, vm: AssemblyViewModel) {
                         fontSize = 12.sp,
                         color = Muted
                     )
+                    // Mismas columnas que la web: mecánico, lectura, estado guardado e indicaciones.
+                    AssemblyText.details(order).forEach { Text(it, fontSize = 12.sp, color = Muted) }
                     Text("Ver pedido →", fontSize = 12.sp)
                 }
             }
@@ -139,6 +155,9 @@ private fun OrderDetail(state: AssemblyState, order: AssemblyOrder, vm: Assembly
                         fontSize = 12.sp,
                         color = Muted
                     )
+                    AssemblyText.reading(order)?.let { Text(it, fontSize = 12.sp, color = Muted) }
+                    AssemblyText.saved(order)?.let { Text(it, fontSize = 12.sp, color = Muted) }
+                    order.reposicionId?.let { Text("Reposición de tienda #$it", fontSize = 12.sp, color = Muted) }
                     order.observacion?.takeIf { it.isNotBlank() }?.let {
                         HorizontalDivider()
                         Text("Indicaciones", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)

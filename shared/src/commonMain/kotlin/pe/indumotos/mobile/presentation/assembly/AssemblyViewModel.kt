@@ -57,12 +57,35 @@ class AssemblyViewModel(private val repo: AssemblyRepository) : ViewModel() {
     }
 
     /** Pedidos activos primero (en espera y armando) y luego los terminados. */
+    private fun ordered(orders: List<AssemblyOrder>) = orders.sortedWith(
+        compareBy<AssemblyOrder> { if (it.estado == AssemblyFlow.DONE || it.estado == "CANCELADO") 1 else 0 }
+            .thenByDescending { it.fecha.orEmpty() }
+    )
+
     fun list() = work {
-        val orders = repo.orders().sortedWith(
-            compareBy<AssemblyOrder> { if (it.estado == AssemblyFlow.DONE || it.estado == "CANCELADO") 1 else 0 }
-                .thenByDescending { it.fecha.orEmpty() }
-        )
+        val orders = ordered(repo.orders())
         mutable.update { it.copy(orders = orders, selected = null, events = emptyList()) }
+    }
+
+    /**
+     * Actualización automática de la lista (como la página Ensamblaje de la web): trae los pedidos nuevos o
+     * cambiados por otra persona sin borrar avisos ni interrumpir. No actúa con un pedido abierto o una operación
+     * en curso; si falla la red, conserva la lista y lo intenta en la siguiente vuelta.
+     */
+    fun refresh() {
+        val current = mutable.value
+        if (current.busy || current.selected != null || current.expired) return
+        viewModelScope.launch {
+            try {
+                val orders = ordered(repo.orders())
+                mutable.update { if (it.busy || it.selected != null) it else it.copy(orders = orders) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AppException) {
+                if (e.error == AppError.Unauthorized) mutable.update { it.copy(expired = true) }
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun select(id: Long) = work {

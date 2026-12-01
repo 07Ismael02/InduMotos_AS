@@ -97,3 +97,22 @@ object AssemblyFlow {
         else -> null
     }
 }
+
+/** Datos de un pedido como los muestra la tabla de Ensamblaje en la web. */
+object AssemblyText {
+    /** Lectura: si el mecánico ya abrió el pedido. */
+    fun reading(order: AssemblyOrder): String? =
+        if (order.vistoEn != null) "Visto · " + limaTimestamp(order.vistoEn)
+        else if (order.mecanico.isNotBlank()) "Sin ver" else null
+
+    /** Estado guardado: cuándo se guardó el último cambio. */
+    fun saved(order: AssemblyOrder): String? = order.actualizadoEn?.let { "Estado guardado · " + limaTimestamp(it) }
+
+    fun details(order: AssemblyOrder): List<String> = listOfNotNull(
+        order.mecanico.takeIf { it.isNotBlank() }?.let { "Mecánico: $it" },
+        reading(order),
+        saved(order),
+        "Indicaciones: " + (order.observacion?.takeIf { it.isNotBlank() } ?: "Sin observación") +
+            (order.reposicionId?.let { " · Reposición #$it" } ?: "")
+    )
+}

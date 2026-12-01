@@ -53,7 +53,7 @@ enum class Module(val title: String, val permission: String, val description: St
     TRANSFERS("Traslados", READ_LOCATIONS, "Consultar recorrido y trasladar motocicletas"),
     // Mismo nombre que en la web: son los pedidos de motos de las tiendas (/api/v1/solicitudes).
     REQUESTS("Reposición de tienda", READ_REQUESTS, "Crear y atender solicitudes por líneas"),
-    ASSEMBLY("Pedidos de ensamblaje", PREPARE_UNITS, "Ver tus motos por armar y guardar su avance")
+    ASSEMBLY("Ensamblaje", PREPARE_UNITS, "Ver tus motos por armar y guardar su avance")
 }
 
 interface LogisticsRepository {

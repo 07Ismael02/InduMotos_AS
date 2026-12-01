@@ -57,6 +57,43 @@ class AssemblyTest {
     }
 
     @Test
+    fun eachOrderShowsTheSameColumnsAsTheWeb() {
+        val unseen = order(1, "PENDIENTE")
+        val lines = AssemblyText.details(unseen)
+        assertEquals("Mecánico: JORGE FLORES DÍAZ", lines[0])
+        assertEquals("Sin ver", lines[1])
+        assertTrue(lines[2].startsWith("Estado guardado · "))
+        assertEquals("Indicaciones: Revisar espejos", lines[3])
+
+        val seen = unseen.copy(vistoEn = "2026-11-30T16:00:00Z", observacion = null, reposicionId = 7)
+        assertTrue(AssemblyText.reading(seen)!!.startsWith("Visto · "))
+        assertEquals("Indicaciones: Sin observación · Reposición #7", AssemblyText.details(seen).last())
+    }
+
+    @Test
+    fun theListRefreshesWithOrdersCreatedOnTheWebButNotWhileAnOrderIsOpen() = runTest {
+        val repo = Fake(listOf(order(1, "PENDIENTE")))
+        val vm = AssemblyViewModel(repo)
+        vm.list()
+        advanceUntilIdle()
+        // En la web, Facturación asigna otro pedido al mecánico.
+        repo.orders[2] = order(2, "PENDIENTE", "2026-11-30T17:00:00Z")
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(setOf(1L, 2L), vm.state.value.orders.map { it.id }.toSet())
+        assertNull(vm.state.value.error)
+
+        // Con un pedido abierto, la actualización automática no interrumpe al mecánico.
+        vm.select(1)
+        advanceUntilIdle()
+        repo.orders[3] = order(3, "PENDIENTE")
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(1L, vm.state.value.selected?.id)
+        assertEquals(setOf(1L, 2L), vm.state.value.orders.map { it.id }.toSet())
+    }
+
+    @Test
     fun openingAnOrderMarksItSeenAndLoadsItsHistory() = runTest {
         val repo = Fake(listOf(order(2, "PENDIENTE")))
         val vm = AssemblyViewModel(repo)
@@ -131,7 +168,7 @@ class AssemblyTest {
     }
 
     private inner class Fake(initial: List<AssemblyOrder>, private val conflict: String? = null) : AssemblyRepository {
-        private val orders = initial.associateBy { it.id }.toMutableMap()
+        val orders = initial.associateBy { it.id }.toMutableMap()
         val opened = mutableListOf<Long>()
         val changes = mutableListOf<Pair<Long, AssemblyChange>>()
         var serverState: String? = null
