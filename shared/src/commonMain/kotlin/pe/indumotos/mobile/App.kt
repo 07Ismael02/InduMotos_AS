@@ -109,6 +109,9 @@ fun App(
                     vm,
                     backendUrl,
                     unlockOffline
+                ) else if (state.passwordChange) PasswordChange(
+                    state,
+                    vm
                 ) else Workspace(state, vm, appearance, { photoRequest = it }, offlineStatus) {
                     appearance = it
                     onAppearanceChanged(it)
@@ -290,6 +293,10 @@ private fun Workspace(
                         vm::expireSession
                     );
                     Module.TRANSFERS -> TransfersScreen(account, vm::expireSession)
+                    Module.ASSEMBLY -> pe.indumotos.mobile.presentation.assembly.AssemblyScreen(
+                        account,
+                        vm::expireSession
+                    )
                 }
             }
         }

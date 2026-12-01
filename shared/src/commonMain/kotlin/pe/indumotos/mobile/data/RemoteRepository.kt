@@ -24,6 +24,9 @@ class RemoteRepository(
     private var base = "";
 
     private var token = ""
+
+    /** La cuenta entró con una contraseña temporal: el servidor solo permite reemplazarla o salir. */
+    private var pendingPasswordChange = false
     private suspend fun request(
         path: String,
         body: String? = null,
@@ -229,6 +232,7 @@ class RemoteRepository(
         base =
             baseUrl.trim().trimEnd('/') + "/api/v1/";
         token = ""
+        pendingPasswordChange = false
         val auth = json.decodeFromString<LoginResponse>(
             request(
                 "auth/login",
@@ -238,8 +242,11 @@ class RemoteRepository(
         );
         token = auth.accessToken
         try {
-            val access = json.decodeFromString<Access>(request("auth/me"));
-            offline?.online(
+            val me = request("auth/me")
+            val access = json.decodeFromString<Access>(me);
+            pendingPasswordChange = temporaryPassword(me)
+            // Con una contraseña temporal no se prepara la consulta sin conexión: primero debe reemplazarla.
+            if (!pendingPasswordChange) offline?.online(
                 baseUrl,
                 access
             );
@@ -367,6 +374,82 @@ class RemoteRepository(
 
     override fun clearSession() {
         token = "";
+        pendingPasswordChange = false;
         offline?.close()
+    }
+
+    override fun passwordChangePending(): Boolean = pendingPasswordChange
+
+    /** Ruta pública: no lleva token ni cambia la sesión ni el servidor elegido. */
+    override suspend fun requestAccessRecovery(baseUrl: String, user: String, document: String): String {
+        require(Rules.server(baseUrl)) { "Ingresa una dirección HTTP o HTTPS" }
+        val response = try {
+            http.request(baseUrl.trim().trimEnd('/') + "/api/v1/auth/recuperacion/solicitar") {
+                method = HttpMethod.Post
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(AccessRecoveryRequest(user.trim(), document.trim())))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AccessRecoveryRejected("No hay conexión con el servidor. Revisa tu internet o avisa a soporte técnico.")
+        }
+        val body = runCatching { json.parseToJsonElement(response.bodyAsText()).jsonObject }.getOrNull()
+        if (response.status.value in 200..299)
+            return body?.get("mensaje")?.jsonPrimitive?.content
+                ?: "Tu solicitud llegó a Administración. Cuando la aprueben, te entregarán una contraseña temporal en persona."
+        throw AccessRecoveryRejected(
+            body?.get("error")?.jsonPrimitive?.content ?: "No se pudo completar. Inténtalo de nuevo."
+        )
+    }
+
+    /**
+     * Igual que la web: la cuenta compartida de pantalla (modo PANTALLA) nunca debe cambiarla, y si el perfil
+     * no responde no se bloquea el ingreso (el servidor seguirá protegiendo cada operación).
+     */
+    private suspend fun temporaryPassword(me: String): Boolean {
+        val mode = runCatching { json.parseToJsonElement(me).jsonObject["modo"]?.jsonPrimitive?.content }.getOrNull()
+        if (mode == "PANTALLA") return false
+        return runCatching {
+            json.parseToJsonElement(request("auth/perfil", onlineOnly = true))
+                .jsonObject["debeCambiarClave"]?.jsonPrimitive?.booleanOrNull == true
+        }.getOrDefault(false)
+    }
+
+    override suspend fun changePassword(current: String, new: String) {
+        val sentToken = token
+        val response = try {
+            http.request(base + "auth/perfil/clave") {
+                method = HttpMethod.Put
+                contentType(ContentType.Application.Json)
+                if (sentToken.isNotEmpty()) bearerAuth(sentToken)
+                setBody(json.encodeToString(PasswordChange(current, new)))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AppException(AppError.Network)
+        }
+        val status = response.status.value
+        if (status in 200..299) {
+            // El servidor cierra esta sesión al cambiar la contraseña: se vuelve a ingresar con la nueva.
+            pendingPasswordChange = false
+            token = ""
+            return
+        }
+        if (status == 401) {
+            token = ""
+            throw AppException(AppError.Unauthorized)
+        }
+        // 400 (política o contraseña actual), 403 (temporal vencida) y 429 (demasiados intentos) traen su propio
+        // mensaje; se muestra tal cual en lugar del texto genérico de permisos.
+        val detail = runCatching {
+            val body = json.parseToJsonElement(response.bodyAsText()).jsonObject
+            (body["error"] ?: body["detail"] ?: body["message"])?.jsonPrimitive?.content
+        }.getOrNull()
+        throw PasswordChangeRejected(
+            detail ?: if (status == 429) "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+            else "No se pudo cambiar la contraseña ($status)."
+        )
     }
 }

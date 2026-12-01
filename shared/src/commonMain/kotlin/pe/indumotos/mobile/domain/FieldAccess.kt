@@ -13,7 +13,8 @@ object FieldAccess {
         "ALMACEN" to setOf(Module.ARRIVALS, Module.INVENTORY, Module.TRANSFERS, Module.REQUESTS),
         "INVENTARIOS" to setOf(Module.FICHAS, Module.INVENTORY),
         "COMERCIAL" to setOf(Module.REQUESTS),
-        "ENSAMBLAJE" to setOf(Module.REQUESTS),
+        // El mecánico confirma el armado desde el taller (pedidos de ensamblaje de /api/v1/ensamblaje).
+        "ENSAMBLAJE" to setOf(Module.REQUESTS, Module.ASSEMBLY),
         "FACTURACION" to setOf(Module.INVENTORY),
         "GERENTE" to setOf(Module.INVENTORY, Module.TRANSFERS, Module.REQUESTS)
     )

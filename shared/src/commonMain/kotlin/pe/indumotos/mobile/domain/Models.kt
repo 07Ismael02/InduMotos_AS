@@ -51,7 +51,8 @@ enum class Module(val title: String, val permission: String, val description: St
     ),
     INVENTORY("Inventario", "INVENTARIO_CONSULTAR", "Buscar una motocicleta por chasis"),
     TRANSFERS("Traslados", READ_LOCATIONS, "Consultar recorrido y trasladar motocicletas"),
-    REQUESTS("Solicitudes de ensamblaje", READ_REQUESTS, "Crear y atender solicitudes por líneas")
+    REQUESTS("Solicitudes de ensamblaje", READ_REQUESTS, "Crear y atender solicitudes por líneas"),
+    ASSEMBLY("Pedidos de ensamblaje", PREPARE_UNITS, "Ver tus motos por armar y guardar su avance")
 }
 
 interface LogisticsRepository {
@@ -64,6 +65,20 @@ interface LogisticsRepository {
     suspend fun submit(path: String, body: JsonObject, method: String = "POST"): JsonObject?
     suspend fun logout()
     fun clearSession()
+
+    /** True si la cuenta ingresó con una contraseña temporal de Administración y debe reemplazarla. */
+    fun passwordChangePending(): Boolean = false
+
+    /** Reemplaza la contraseña de la cuenta conectada. Al terminar, el servidor cierra esta sesión. */
+    suspend fun changePassword(current: String, new: String): Unit =
+        error("Cambio de contraseña no disponible")
+
+    /**
+     * Pide a Administración recuperar el acceso (sin sesión). Devuelve el mensaje del servidor, que es el mismo
+     * exista o no la cuenta.
+     */
+    suspend fun requestAccessRecovery(baseUrl: String, user: String, document: String): String =
+        error("Recuperación de acceso no disponible")
 }
 
 object Rules {

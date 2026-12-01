@@ -23,7 +23,17 @@ data class UiState(
     val message: String? = null,
     val form: Form? = null,
     val detail: JsonObject? = null,
-    val offlineProfiles: List<OfflineProfile> = emptyList()
+    val offlineProfiles: List<OfflineProfile> = emptyList(),
+    /** Ingresó con una contraseña temporal: solo puede reemplazarla o cerrar sesión. */
+    val passwordChange: Boolean = false
+)
+
+/** «Olvidé mi contraseña»: separado del ingreso para no mezclar sus avisos ni su espera. */
+data class RecoveryState(
+    val busy: Boolean = false,
+    val error: String? = null,
+    /** Mensaje del servidor cuando la solicitud se envió. */
+    val sent: String? = null
 )
 
 class LogisticsViewModel(
@@ -40,6 +50,37 @@ class LogisticsViewModel(
     private val mutable = MutableStateFlow(UiState());
 
     val state = mutable.asStateFlow()
+    private val mutableRecovery = MutableStateFlow(RecoveryState())
+    val recovery = mutableRecovery.asStateFlow()
+
+    /** Envía usuario y documento a Administración, igual que la web. No inicia sesión. */
+    fun requestRecovery(url: String, user: String, document: String) {
+        if (mutableRecovery.value.busy) return
+        val problem = when {
+            user.isBlank() -> "Escribe tu usuario."
+            document.isBlank() -> "Escribe tu DNI o documento."
+            else -> null
+        }
+        if (problem != null) {
+            mutableRecovery.value = RecoveryState(error = problem)
+            return
+        }
+        mutableRecovery.value = RecoveryState(busy = true)
+        viewModelScope.launch {
+            mutableRecovery.value = try {
+                RecoveryState(sent = repo.requestAccessRecovery(url, user, document))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                RecoveryState(error = e.message ?: "No se pudo completar. Inténtalo de nuevo.")
+            }
+        }
+    }
+
+    fun closeRecovery() {
+        if (!mutableRecovery.value.busy) mutableRecovery.value = RecoveryState()
+    }
+
     private fun work(block: suspend () -> Unit) {
         if (mutable.value.busy) return;
         mutable.update {
@@ -70,13 +111,44 @@ class LogisticsViewModel(
 
     fun login(url: String, user: String, password: String) = work {
         val a = repo.login(url, user, password);
-        mutable.value = UiState(access = a, busy = true)
+        mutable.value = UiState(access = a, busy = true, passwordChange = repo.passwordChangePending())
     }
 
-    fun findOffline(origin: String) = work {
-        val p = offline?.availableProfiles().orEmpty()
-            .filter { it.origin == origin.trimEnd('/') };
-        mutable.update { it.copy(offlineProfiles = p) }
+    /**
+     * Reemplaza la contraseña temporal. Se revisa primero aquí con la misma política del servidor; si el
+     * servidor la acepta, cierra esta sesión y se vuelve al ingreso, igual que en la web.
+     */
+    fun changePassword(current: String, new: String, confirmation: String) {
+        val account = state.value.access ?: return
+        if (state.value.busy) return
+        PasswordPolicy.problem(current, new, confirmation, account.nombreUsuario)?.let { problem ->
+            mutable.update { it.copy(error = problem, message = null) }
+            return
+        }
+        work {
+            repo.changePassword(current, new)
+            repo.clearSession()
+            mutableLocation.value = null
+            mutable.value = UiState(message = "Contraseña actualizada. Ingresa con tu contraseña nueva.")
+        }
+    }
+
+    fun findOffline(origin: String) {
+        // Al abrir el ingreso se buscan cuentas sin conexión; no debe borrar el aviso que trae la pantalla
+        // (por ejemplo «Contraseña actualizada…» o «Sesión cerrada correctamente.»).
+        val previousError = state.value.error
+        val previousMessage = state.value.message
+        work {
+            val p = offline?.availableProfiles().orEmpty()
+                .filter { it.origin == origin.trimEnd('/') };
+            mutable.update {
+                it.copy(
+                    offlineProfiles = p,
+                    error = it.error ?: previousError,
+                    message = it.message ?: previousMessage
+                )
+            }
+        }
     }
 
     fun openOffline(profile: OfflineProfile) = work {
@@ -103,7 +175,7 @@ class LogisticsViewModel(
     }
 
     fun refreshConnection() {
-        if (state.value.busy || offlineStatus.value.syncing || offlineStatus.value.readOnlySession || state.value.access == null) return;
+        if (state.value.busy || offlineStatus.value.syncing || offlineStatus.value.readOnlySession || state.value.access == null || state.value.passwordChange) return;
         viewModelScope.launch {
             try {
                 offline?.synchronize()

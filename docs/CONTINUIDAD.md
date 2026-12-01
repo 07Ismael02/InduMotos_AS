@@ -1,3 +1,19 @@
+# Pedidos de ensamblaje en la app — 30/11/2026
+
+Rama feature/gutierrez-acceso-movil (Luciana), sin publicar. Nuevo módulo «Pedidos de ensamblaje» para el rol Ensamblaje (PREPARACION_ACTUALIZAR): ver sus pedidos y guardar En espera, Armando o Armada con /api/v1/ensamblaje del backend del equipo, sin cambios de backend. 99 pruebas aprobadas; recorrido completo en el emulador contra b2f0c5f, con el pedido de prueba borrado después. Detalle en ENSAMBLAJE-MOVIL-20261130.md. Pendiente: confirmar con el responsable del backend el permiso y el contrato, y el visto bueno de Ismael.
+
+# Recuperación de acceso — 30/11/2026
+
+Rama feature/gutierrez-acceso-movil (Luciana), sin publicar. «Olvidé mi contraseña» envía usuario y documento con POST /auth/recuperacion/solicitar, sin sesión, y muestra el mensaje del servidor, igual que la web. 89 pruebas aprobadas; probado en el emulador contra b2f0c5f y se borró la solicitud de prueba. En el emulador, la primera respuesta tras un rato sin uso a veces se pierde; hay que comprobarlo en un teléfono real. Detalle en CAMBIO-CLAVE-TEMPORAL-20261130.md. Siguiente: módulos por permisos (pendiente de la decisión sobre Ensamblaje y Facturación).
+
+# Cambio de contraseña temporal — 30/11/2026
+
+Rama feature/gutierrez-acceso-movil (Luciana), sin publicar. Si GET /auth/perfil indica debeCambiarClave, la app solo muestra «Crea tu contraseña» y envía PUT /auth/perfil/clave {claveActual, claveNueva}. Al aceptarse vuelve al ingreso con aviso, igual que la web. 84 pruebas aprobadas (13 nuevas); recorrido completo en el emulador contra el backend del equipo b2f0c5f, con la cuenta demo restaurada después. Detalle en CAMBIO-CLAVE-TEMPORAL-20261130.md. Siguiente: «Olvidé mi contraseña» con POST /auth/recuperacion/solicitar.
+
+# Conexión con el backend del equipo — 30/11/2026
+
+Rama feature/gutierrez-acceso-movil (Luciana), desde feature/ismael-alcance-movil 5f76bff, sin publicar y sin cambios de código. APK 0.5.0-campo compilado con -Pindumotos.backendUrl=http://10.0.2.2:8080 contra el backend del equipo b2f0c5f (V63, datos demo). 71 pruebas aprobadas; install -r en el emulador; recorridos de Almacén, Inventarios y Comercial correctos. Falta en el backend del equipo: ficha ampliada, fotos por moto e If-Match. Detalle en CONEXION-BACKEND-EQUIPO-20261130.md. Siguiente: cambio de contraseña temporal y solicitud de recuperación en la app.
+
 # Offline, estructura y entrega 0.5.0 — 28/11/2026 (noche)
 
 Rama feature/ismael-alcance-movil. Offline con las mismas reglas que online: permiso FICHAS_REGISTRAR y duplicados de chasis/motor contra inventario descargado y otros borradores (0599205), módulos por rol también sin conexión (ba63884), ediciones que requieren servidor ocultas offline (23ca71d). Refactor fe7a56e..3f1696e sin cambios de comportamiento. APK 0.5.0-campo de 3f1696e en entregables/android (build-050.json), instalado con install -r y firma original. 71 pruebas móviles aprobadas. Siguiente: recorrido físico por rol (Inventarios fichas y finalización, Comercial, Ensamblaje, Almacén traslado, Gerente anulación) y prueba offline en Samsung.

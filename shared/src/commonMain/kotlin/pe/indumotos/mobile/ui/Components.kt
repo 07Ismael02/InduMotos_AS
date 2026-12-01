@@ -31,10 +31,11 @@ internal fun icon(m: Module) = when (m) {
     Module.INVENTORY -> Icons.Default.Inventory2;
     Module.ARRIVALS -> Icons.Default.LocalShipping;
     Module.FICHAS -> Icons.Default.Description
+    Module.ASSEMBLY -> Icons.Default.Build
 }
 
 internal fun createForm(module: Module): Form = when (module) {
-    Module.REQUESTS, Module.TRANSFERS -> error("Operación mediante su pantalla específica")
+    Module.REQUESTS, Module.TRANSFERS, Module.ASSEMBLY -> error("Operación mediante su pantalla específica")
     Module.INVENTORY, Module.FICHAS -> Form(
         "Registrar ficha de motocicleta",
         "motocicletas",
