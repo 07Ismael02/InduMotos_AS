@@ -145,7 +145,7 @@ internal fun Login(
                     modifier = Modifier.size(18.dp)
                 );
                 Spacer(Modifier.width(8.dp));
-                Text("Sin conexión")
+                Text("Consultar sin internet")
             }
             Spacer(Modifier.height(20.dp));
             Text(
@@ -181,7 +181,7 @@ internal fun OfflineAccountDialog(
     val selected = profiles.firstOrNull { it.owner == selectedOwner }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sin conexión") },
+        title = { Text("Consultar sin internet") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (profiles.isEmpty()) {
