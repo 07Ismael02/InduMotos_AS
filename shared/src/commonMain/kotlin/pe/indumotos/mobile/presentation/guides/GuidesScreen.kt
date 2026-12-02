@@ -364,7 +364,7 @@ fun GuidesScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
-                        items(detail.fichas, key = { it["id"]!!.jsonPrimitive.long }) { ficha ->
+                        items(detail.fichas, key = { "ficha-" + it["id"]!!.jsonPrimitive.long }) { ficha ->
                             OutlinedCard(onClick = {
                                 viewedFicha =
                                     JsonObject(ficha + ("llegada" to Json.encodeToJsonElement(detail.llegada)))
@@ -395,7 +395,7 @@ fun GuidesScreen(
                                 }
                             }
                         }
-                        items(s.drafts.drop(page * 5).take(5), key = { it.posicion }) { draft ->
+                        items(s.drafts.drop(page * 5).take(5), key = { "borrador-${it.posicion}" }) { draft ->
                             val local = s.local.firstOrNull { it.draft.posicion == draft.posicion }
                             val saved = registration.borradores.any { it == draft } && local == null
                             DraftEditor(draft, s.options, s.busy, vm::edit)

@@ -98,7 +98,7 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
                         }, enabled = !state.busy) { Text("Nueva solicitud") }
                     }
                 }
-                items(state.requests, key = { it.id }) { request ->
+                items(state.requests, key = { "solicitud-${it.id}" }) { request ->
                     OutlinedCard(
                         onClick = { if (!state.busy) vm.select(request.id) },
                         modifier = Modifier.fillMaxWidth()
@@ -187,7 +187,7 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
                         modifier = Modifier.padding(top = 14.dp)
                     )
                 }
-                items(selected.lineas, key = { it.id }) { line ->
+                items(selected.lineas, key = { "linea-${it.id}" }) { line ->
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text(
@@ -256,7 +256,7 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
                             fontSize = 12.sp
                         )
                     }
-                    items(state.assigned, key = { it.asociacionId }) { unit ->
+                    items(state.assigned, key = { "asignada-${it.asociacionId}" }) { unit ->
                         OutlinedCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(unit.chasis, fontWeight = FontWeight.SemiBold)
@@ -290,7 +290,7 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
                             fontSize = 12.sp
                         )
                     }
-                    items(state.eligible, key = { it.motocicletaId }) { unit ->
+                    items(state.eligible, key = { "elegible-${it.motocicletaId}" }) { unit ->
                         OutlinedCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(unit.chasis);
@@ -307,7 +307,7 @@ fun RequestsScreen(account: Access, expired: () -> Unit) {
                     }
                 }
                 item { Text("Historial de la solicitud", fontWeight = FontWeight.SemiBold) }
-                items(state.events, key = { it.id }) { event ->
+                items(state.events, key = { "evento-${it.id}" }) { event ->
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp)) {
                             Text(statusLabel(event.estado), fontWeight = FontWeight.SemiBold)
@@ -744,7 +744,7 @@ fun TransfersScreen(account: Access, expired: () -> Unit) {
                     "Sin movimientos. Registra primero la ubicación inicial desde la ficha de inventario."
                 )
             }
-            if (loadedId != null) items(state.movements, key = { it.id }) { movement ->
+            if (loadedId != null) items(state.movements, key = { "movimiento-${it.id}" }) { movement ->
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
