@@ -461,6 +461,7 @@ class LogisticsViewModel(
         ) return false
         return when (module) {
             Module.ARRIVALS -> allowed("LLEGADAS_REGISTRAR") || allowed("INVENTARIO_CONSULTAR");
+            Module.ASSEMBLY -> allowed(PREPARE_UNITS) || allowed(COORDINATE_ASSEMBLY);
             Module.FICHAS -> allowed(
                 "FICHAS_REGISTRAR"
             ) || allowed("INVENTARIO_CONSULTAR");

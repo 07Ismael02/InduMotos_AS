@@ -16,7 +16,9 @@ object FieldAccess {
         "COMERCIAL" to setOf(Module.REQUESTS, Module.SEARCH),
         // El mecánico confirma el armado desde el taller (pedidos de ensamblaje de /api/v1/ensamblaje).
         "ENSAMBLAJE" to setOf(Module.REQUESTS, Module.ASSEMBLY),
-        "FACTURACION" to setOf(Module.INVENTORY),
+        // Facturación: consulta motos (Buscar motos), sigue el armado (Ensamblaje) y las reposiciones; vender y
+        // registrar pagos sigue en la web. Inventario no aplica: la API no le da INVENTARIO_CONSULTAR.
+        "FACTURACION" to setOf(Module.REQUESTS, Module.SEARCH, Module.ASSEMBLY),
         "GERENTE" to setOf(Module.INVENTORY, Module.TRANSFERS, Module.REQUESTS)
     )
 
@@ -34,6 +36,8 @@ object FieldAccess {
             allowed(CANCEL_REQUESTS) -> "Seguir solicitudes y autorizar anulaciones"
             else -> "Consultar el avance de las solicitudes"
         }
+        Module.ASSEMBLY ->
+            if (allowed(PREPARE_UNITS)) module.description else "Seguir el avance de los pedidos de armado"
         else -> module.description
     }
 }

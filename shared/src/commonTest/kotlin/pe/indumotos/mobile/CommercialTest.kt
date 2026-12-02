@@ -93,7 +93,8 @@ class CommercialTest {
     fun comercialSeesSearchAndRequestsButOtherRolesDoNot() {
         assertTrue(FieldAccess.belongsToRole("COMERCIAL", Module.SEARCH))
         assertTrue(FieldAccess.belongsToRole("COMERCIAL", Module.REQUESTS))
-        listOf("ALMACEN", "ENSAMBLAJE", "INVENTARIOS", "FACTURACION").forEach {
+        assertTrue(FieldAccess.belongsToRole("FACTURACION", Module.SEARCH))
+        listOf("ALMACEN", "ENSAMBLAJE", "INVENTARIOS").forEach {
             assertFalse(FieldAccess.belongsToRole(it, Module.SEARCH), it)
         }
     }

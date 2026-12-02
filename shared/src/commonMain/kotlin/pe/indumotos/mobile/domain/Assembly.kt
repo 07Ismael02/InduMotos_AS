@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 /** Permiso del mecánico para guardar el avance del armado (mismo código que la web y el backend). */
 const val PREPARE_UNITS = "PREPARACION_ACTUALIZAR"
 
+/** Facturación coordina los pedidos de armado: en el móvil solo sigue su avance (mismo permiso que la web). */
+const val COORDINATE_ASSEMBLY = "VENTA_ATENDER"
+
 /** Pedido de ensamblaje de una moto en caja (GET /api/v1/ensamblaje). Facturación lo crea en la web. */
 @Serializable
 data class AssemblyOrder(

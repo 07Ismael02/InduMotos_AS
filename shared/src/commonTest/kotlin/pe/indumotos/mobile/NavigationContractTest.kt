@@ -102,7 +102,7 @@ class NavigationContractTest {
             "INVENTARIOS" to listOf(Module.FICHAS, Module.INVENTORY),
             "COMERCIAL" to listOf(Module.REQUESTS),
             "ENSAMBLAJE" to listOf(Module.REQUESTS),
-            "FACTURACION" to listOf(Module.INVENTORY),
+            "FACTURACION" to listOf(Module.REQUESTS),
             "DESCONOCIDO" to emptyList()
         )
         expected.forEach { (role, modules) ->
@@ -143,6 +143,23 @@ class NavigationContractTest {
             advanceUntilIdle()
             assertEquals(modules, Module.entries.filter(vm::canRead), role)
         }
+    }
+
+    @Test
+    fun billingWithItsRealPermissionsSeesSearchAssemblyFollowUpAndRequests() = runTest {
+        // Permisos reales del rol Facturación en la API (sin INVENTARIO_CONSULTAR ni PREPARACION_ACTUALIZAR).
+        val billing = listOf(
+            "COMERCIAL_BUSCAR", "DIFERENCIAS_CONSULTAR", "DIFERENCIAS_REPORTAR", "DISPONIBILIDAD_CAMBIAR",
+            "DISPONIBILIDAD_CONSULTAR", "SOLICITUDES_CONSULTAR", "TIENDA_CONSULTAR", "VENTAS_REGISTRAR", "VENTA_ATENDER"
+        ).map { Permission(it, true) }
+        val repo = Fake("FACTURACION", billing)
+        val vm = LogisticsViewModel(repo, LogisticsUseCase(repo), repo)
+        vm.login("http://localhost", "arojas", "unused")
+        advanceUntilIdle()
+        assertEquals(listOf(Module.REQUESTS, Module.SEARCH, Module.ASSEMBLY), Module.entries.filter(vm::canRead))
+        val allowed: (String) -> Boolean = { code -> billing.any { it.codigo == code } }
+        assertEquals("Seguir el avance de los pedidos de armado", FieldAccess.description(Module.ASSEMBLY, allowed))
+        assertEquals("Consultar el avance de las solicitudes", FieldAccess.description(Module.REQUESTS, allowed))
     }
 
     @Test

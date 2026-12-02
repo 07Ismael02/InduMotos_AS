@@ -44,15 +44,17 @@ fun AssemblyScreen(account: Access, expired: () -> Unit) {
             }
         }
     }
+    // El mecánico guarda el avance; Facturación (coordina) solo sigue los pedidos, como en la web.
+    val mechanic = account.permisos.any { it.codigo == PREPARE_UNITS && it.permitido }
     Column(Modifier.fillMaxSize()) {
         if (selected != null) Surface(tonalElevation = 2.dp) {
             OutlinedButton(
                 onClick = vm::close,
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).heightIn(min = 48.dp)
-            ) { Text("← Volver a mis pedidos") }
+            ) { Text(if (mechanic) "← Volver a mis pedidos" else "← Volver a los pedidos") }
         }
-        if (selected == null) OrderList(state, vm) else OrderDetail(state, selected, vm)
+        if (selected == null) OrderList(state, vm, mechanic) else OrderDetail(state, selected, vm, mechanic)
     }
 }
 
@@ -83,13 +85,14 @@ private fun StateLabel(state: String) {
 }
 
 @Composable
-private fun OrderList(state: AssemblyState, vm: AssemblyViewModel) {
+private fun OrderList(state: AssemblyState, vm: AssemblyViewModel, mechanic: Boolean) {
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Messages(state)
             Text(Module.ASSEMBLY.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(
-                "Motos en caja que Facturación te pidió armar. Guarda el avance apenas cambie, desde el taller. " +
+                (if (mechanic) "Motos en caja que Facturación te pidió armar. Guarda el avance apenas cambie, desde el taller. "
+                else "Pedidos enviados a los mecánicos y su avance. Crear un pedido se hace en la web. ") +
                     "La lista se actualiza sola cada 10 segundos, como en la web.",
                 fontSize = 13.sp,
                 color = Muted
@@ -119,16 +122,19 @@ private fun OrderList(state: AssemblyState, vm: AssemblyViewModel) {
             }
         }
         if (state.orders.isEmpty() && !state.busy && state.error == null) item {
-            EmptyState(
+            if (mechanic) EmptyState(
                 "No tienes pedidos de ensamblaje",
                 "Cuando Facturación te asigne una moto en caja para armar, aparecerá aquí."
+            ) else EmptyState(
+                "No hay pedidos de ensamblaje",
+                "Los pedidos que se envíen a los mecánicos desde la web aparecerán aquí con su avance."
             )
         }
     }
 }
 
 @Composable
-private fun OrderDetail(state: AssemblyState, order: AssemblyOrder, vm: AssemblyViewModel) {
+private fun OrderDetail(state: AssemblyState, order: AssemblyOrder, vm: AssemblyViewModel, mechanic: Boolean) {
     var chosen by remember(order.id, order.estado, order.actualizadoEn) { mutableStateOf(AssemblyFlow.initialChoice(order.estado)) }
     var reason by remember(order.id, order.estado, order.actualizadoEn) { mutableStateOf("") }
     var confirmed by remember(order.id, order.estado, order.actualizadoEn) { mutableStateOf(false) }
@@ -166,7 +172,8 @@ private fun OrderDetail(state: AssemblyState, order: AssemblyOrder, vm: Assembly
                 }
             }
         }
-        if (AssemblyFlow.editable(order.estado)) item {
+        // Solo el mecánico guarda el avance; quien coordina lo sigue (la API lo exige igual).
+        if (mechanic && AssemblyFlow.editable(order.estado)) item {
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Guardar avance", fontWeight = FontWeight.SemiBold)
