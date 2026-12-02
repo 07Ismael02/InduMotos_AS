@@ -32,7 +32,9 @@ object FieldAccess {
         Module.TRANSFERS ->
             if (allowed(TRANSFER_UNITS)) module.description else "Consultar ubicación y recorrido de cada moto"
         Module.REQUESTS -> when {
-            allowed(CREATE_REQUESTS) || allowed(ADVANCE_REQUESTS) || allowed(ASSIGN_UNITS) -> module.description
+            // Mismos textos que las tarjetas de inicio de la web.
+            allowed(ADVANCE_REQUESTS) || allowed(ASSIGN_UNITS) -> "Atender solicitudes: asigna los chasis y confirma cuando esté todo preparado"
+            allowed(CREATE_REQUESTS) -> "Pedir motos para tu tienda y confirmar cuando lleguen"
             allowed(CANCEL_REQUESTS) -> "Seguir solicitudes y autorizar anulaciones"
             else -> "Consultar el avance de las solicitudes"
         }
